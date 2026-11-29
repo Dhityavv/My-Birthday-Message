@@ -127,14 +127,14 @@ export function WishDrawer({
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
-          className="fixed inset-0 z-40 flex justify-end bg-[#2F2A25]/25"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#2F2A25]/30 p-3 sm:p-6"
         >
           <motion.aside
-            initial={{ x: 90, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: 90, opacity: 0 }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="pastel-panel flex h-full w-full max-w-md flex-col border-l border-[#2F2A25]/10 text-[#2F2A25]"
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="pastel-panel flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#2F2A25]/10 text-[#2F2A25]"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-[#2F2A25]/10 px-6 py-5">
@@ -401,7 +401,7 @@ export function WishDrawer({
                         return (
                           <article
                             key={w.id}
-                            className="rounded-2xl border border-[#2F2A25]/10 bg-white/90 p-4 transition-colors hover:border-[#668561]/40"
+                            className="rounded-xl border border-[#2F2A25]/10 bg-white/90 p-2.5 transition-colors hover:border-[#668561]/40"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -443,7 +443,7 @@ export function WishDrawer({
                               </button>
                             </div>
 
-                            <p className="mt-3 text-[13.5px] leading-relaxed text-[#3E3933] whitespace-pre-wrap break-words">
+                            <p className="mt-1.5 text-[12px] leading-snug text-[#3E3933] whitespace-pre-wrap break-words line-clamp-3">
                               {w.message}
                             </p>
                             {w.adminReply && (
