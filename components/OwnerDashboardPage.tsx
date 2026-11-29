@@ -644,10 +644,29 @@ export function OwnerDashboardPage() {
                 type="button"
                 onClick={async () => {
                   setAuthBusy(true);
+                  setHistoryNotice(null);
                   try {
                     await signInOwnerWithGoogle();
-                  } catch {
-                    setHistoryNotice("Login Google dibatalkan atau gagal.");
+                  } catch (err) {
+                    const code =
+                      err && typeof err === "object" && "code" in err
+                        ? String((err as { code?: unknown }).code)
+                        : "";
+                    const msg =
+                      err instanceof Error ? err.message : String(err);
+                    if (code === "auth/popup-blocked") {
+                      setHistoryNotice(
+                        "Popup login diblokir browser. Izinkan popup untuk situs ini lalu coba lagi."
+                      );
+                    } else if (code === "auth/unauthorized-domain") {
+                      setHistoryNotice(
+                        "Domain situs belum diotorisasi di Firebase. Tambahkan domain di Firebase Console → Authentication → Authorized domains."
+                      );
+                    } else if (code === "auth/popup-closed-by-user") {
+                      setHistoryNotice("Login dibatalkan (popup ditutup).");
+                    } else {
+                      setHistoryNotice(`Login gagal: ${code || msg}`);
+                    }
                   } finally {
                     setAuthBusy(false);
                   }
