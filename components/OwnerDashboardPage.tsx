@@ -310,7 +310,7 @@ export function OwnerDashboardPage() {
   }
 
   async function handleDeleteWish(wish: BirthdayWish) {
-    if (!sessionToken) return;
+    if (!isOwner) return;
     setDeletingId(wish.id);
     setHistoryNotice(null);
 
@@ -411,7 +411,7 @@ export function OwnerDashboardPage() {
 
   async function handleUploadAudio(e: React.FormEvent) {
     e.preventDefault();
-    if (!sessionToken || !selectedFile) {
+    if (!isOwner || !selectedFile) {
       setMusicFeedback({
         type: "err",
         text: "Pilih file audio (MP3, WAV, OGG, atau M4A) terlebih dahulu.",
@@ -421,13 +421,14 @@ export function OwnerDashboardPage() {
     setMusicSaving(true);
     setMusicFeedback(null);
     try {
+      const token = await firebaseUser?.getIdToken();
       const fd = new FormData();
       fd.append("file", selectedFile);
       fd.append("title", musicTitle.trim() || selectedFile.name);
 
       const res = await fetch("/api/music", {
         method: "POST",
-        headers: { Authorization: `Bearer ${sessionToken}` },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: fd,
       });
       const data = (await res.json()) as MusicConfig & { error?: string };
@@ -458,15 +459,16 @@ export function OwnerDashboardPage() {
 
   async function handleSaveAudioUrl(e: React.FormEvent) {
     e.preventDefault();
-    if (!sessionToken) return;
+    if (!isOwner) return;
     setMusicSaving(true);
     setMusicFeedback(null);
     try {
+      const token = await firebaseUser?.getIdToken();
       const res = await fetch("/api/music", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${sessionToken}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           sourceType: "url",
@@ -500,15 +502,16 @@ export function OwnerDashboardPage() {
   }
 
   async function handleResetToPiano() {
-    if (!sessionToken) return;
+    if (!isOwner) return;
     setMusicSaving(true);
     setMusicFeedback(null);
     try {
+      const token = await firebaseUser?.getIdToken();
       const res = await fetch("/api/music", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${sessionToken}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           sourceType: "piano",
@@ -629,6 +632,12 @@ export function OwnerDashboardPage() {
               </strong>{" "}
               (terverifikasi). Tidak perlu PIN lagi.
             </p>
+
+            {!authReady && (
+              <p className="mt-4 text-center text-sm text-[#6C655D]">
+                Memeriksa sesi Google...
+              </p>
+            )}
 
             {authReady && !firebaseUser && (
               <button

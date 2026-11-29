@@ -2,8 +2,10 @@
 
 import { initializeApp, getApps, getApp } from "firebase/app";
 import {
+  browserLocalPersistence,
   getAuth,
   GoogleAuthProvider,
+  setPersistence,
   signInWithPopup,
   signOut,
   type User,
@@ -30,6 +32,8 @@ import type { BirthdayWish } from "./types";
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+// Persist auth session in the browser so refresh keeps the owner logged in.
+setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 export enum OperationType {
   CREATE = "create",
