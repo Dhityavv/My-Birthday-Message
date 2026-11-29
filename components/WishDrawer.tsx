@@ -393,7 +393,7 @@ export function WishDrawer({
                       Tidak ada ucapan yang cocok dengan pencarian &ldquo;{search}&rdquo;.
                     </p>
                   ) : (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {filteredWishes.map((w) => {
                         const model =
                           GIFT_MODELS[w.giftModelIndex] || GIFT_MODELS[0];

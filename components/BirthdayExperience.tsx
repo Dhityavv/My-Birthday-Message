@@ -8,6 +8,7 @@ import {
   Flame,
   Gift,
   RotateCcw,
+  Share2,
   Sparkles,
   Volume2,
   VolumeX,
@@ -21,6 +22,7 @@ import { NarratorChibi } from "./NarratorChibi";
 import { WishDrawer } from "./WishDrawer";
 import { ThankYouModal } from "./ThankYouModal";
 import { GiftDetailModal } from "./GiftDetailModal";
+import { ShareInviteModal } from "./ShareInviteModal";
 import { NotificationBanner } from "./NotificationBanner";
 import {
   subscribeToPublicWishes,
@@ -52,6 +54,7 @@ export function BirthdayExperience() {
   // Guest Modals & Drawer (Owner dashboard lives exclusively at /dashboard)
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"all" | "write">("all");
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [thankYouWish, setThankYouWish] = useState<BirthdayWish | null>(null);
   const [selectedGiftId, setSelectedGiftId] = useState<string | null>(null);
 
@@ -271,6 +274,15 @@ export function BirthdayExperience() {
           <div className="pointer-events-auto flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setShareModalOpen(true)}
+              aria-label="Bagikan ke WhatsApp"
+              className="inline-flex items-center justify-center rounded-full bg-[#2F2A25]/6 px-3 py-2 text-xs font-semibold text-[#2F2A25] hover:bg-[#2F2A25]/11 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline ml-1.5">Bagikan</span>
+            </button>
+            <button
+              type="button"
               onClick={() => openDrawer("write")}
               className="inline-flex items-center gap-2 rounded-full bg-[#668561] px-4 py-2 text-xs font-semibold text-[#FCF9F2] shadow-sm hover:bg-[#53704E] transition-colors whitespace-nowrap shrink-0"
             >
@@ -449,6 +461,13 @@ export function BirthdayExperience() {
         onMarkLiked={handleMarkLiked}
         onLikeFailed={handleLikeFailed}
         onClose={() => setSelectedGiftId(null)}
+      />
+
+      {/* Share Invite Modal */}
+      <ShareInviteModal
+        open={shareModalOpen}
+        variant="guest"
+        onClose={() => setShareModalOpen(false)}
       />
     </main>
   );
