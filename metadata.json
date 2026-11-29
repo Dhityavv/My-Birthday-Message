@@ -1,0 +1,8 @@
+{
+  "name": "Dhitya — Chapter 18 | 30 November",
+  "description": "Perayaan ulang tahun ke-18 Dhitya dalam ruang 3D pastel hangat dengan narator chibi interaktif, 10 model kado real-time, notifikasi langsung, statistik kumulatif, dan studio lagu kustom.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

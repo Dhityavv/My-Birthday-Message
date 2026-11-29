@@ -1,0 +1,109 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email == 'dhityanurhadi3011@gmail.com'
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Pillar 2: Validation Blueprint for Wish entity (anti-update-gap)
+    function isValidWish(data) {
+      return data.keys().hasAll([
+        'senderName',
+        'relation',
+        'message',
+        'emoji',
+        'giftModelIndex',
+        'likes',
+        'isPublic',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'senderName',
+        'relation',
+        'message',
+        'emoji',
+        'giftModelIndex',
+        'likes',
+        'isPublic',
+        'createdAt'
+      ])
+      && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40
+      && data.relation is string && data.relation.size() <= 30
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+      && data.emoji is string && data.emoji.size() >= 1 && data.emoji.size() <= 8
+      && data.giftModelIndex is int && data.giftModelIndex >= 0 && data.giftModelIndex <= 9
+      && data.likes is int && data.likes >= 0 && data.likes <= 100000
+      && data.isPublic is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isLikeIncrementAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['likes'])
+        && incoming().likes == existing().likes + 1
+        && incoming().createdAt == existing().createdAt
+        && incoming().senderName == existing().senderName
+        && incoming().relation == existing().relation
+        && incoming().message == existing().message
+        && incoming().emoji == existing().emoji
+        && incoming().giftModelIndex == existing().giftModelIndex
+        && incoming().isPublic == existing().isPublic;
+    }
+
+    // Public real-time birthday wishes & 3D gifts (zero PII fields)
+    match /wishes/{wishId} {
+      allow get: if isValidId(wishId) && (resource.data.isPublic == true || isVerifiedAdmin());
+      allow list: if resource.data.isPublic == true || isVerifiedAdmin();
+
+      allow create: if isValidId(wishId)
+        && isValidWish(incoming())
+        && incoming().likes == 0
+        && incoming().isPublic == true
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(wishId)
+        && isValidWish(incoming())
+        && (
+          isVerifiedAdmin() ||
+          isLikeIncrementAction()
+        );
+
+      allow delete: if isValidId(wishId) && isVerifiedAdmin();
+    }
+
+    // Trusted admins registry (read only by self/admin, no self-registration)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isVerifiedAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

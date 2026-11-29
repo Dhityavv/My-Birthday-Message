@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dhitya — Chapter 18 | 30 November</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/anim.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --ivory: #FAF6F0;
+      --ivory-deep: #EFE7DA;
+      --charcoal: #1C1917;
+      --stone: #6B635B;
+      --gold: #B68642;
+      --gold-light: #D4AF72;
+      --terracotta: #C2745A;
+      --hairline: rgba(28, 25, 23, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--charcoal);
+      background: radial-gradient(circle at 52% 42%, #FCF9F4 0%, #F5EEE3 58%, #E9DFCF 100%);
+      user-select: none;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Subtle editorial paper grain overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.032;
+      background-image: radial-gradient(#1c1917 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .paper-glass {
+      background: rgba(252, 249, 244, 0.80);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(28, 25, 23, 0.10);
+      box-shadow: 0 10px 30px rgba(41, 31, 20, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .paper-solid {
+      background: rgba(252, 249, 244, 0.96);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(28, 25, 23, 0.11);
+      box-shadow: 0 24px 60px rgba(41, 31, 20, 0.16);
+    }
+
+    .btn-editorial {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-editorial:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 6px 18px rgba(41, 31, 20, 0.09);
+    }
+
+    .btn-editorial:active {
+      transform: scale(0.96);
+    }
+
+    .btn-gold {
+      background: #1C1917;
+      color: #FAF6F0;
+      border: 1px solid #1C1917;
+    }
+
+    .btn-gold:hover {
+      background: #2E2925;
+      border-color: #2E2925;
+    }
+
+    .btn-amber-accent {
+      background: linear-gradient(135deg, #C79850 0%, #B07E38 100%);
+      color: #FFFDF9;
+      border: 1px solid rgba(176, 126, 56, 0.4);
+    }
+
+    .btn-amber-accent:hover {
+      background: linear-gradient(135deg, #D1A25A 0%, #BA8840 100%);
+    }
+
+    .wish-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .wish-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .wish-scroll::-webkit-scrollbar-thumb {
+      background: rgba(182, 134, 66, 0.35);
+      border-radius: 999px;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Studio Canvas -->
+  <div id="canvas-container" aria-label="Perayaan 3D Ulang Tahun ke-18 Dhitya"></div>
+
+  <!-- Top Editorial Header -->
+  <header id="top-hud" class="fixed top-0 left-0 right-0 z-20 p-4 sm:p-6 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-start justify-between gap-4">
+      <!-- Editorial Masthead -->
+      <div id="masthead" class="pointer-events-auto max-w-sm sm:max-w-md">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full paper-glass text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8A6228] mb-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#B68642]"></span>
+          <span>30 November • Edition No. 18</span>
+        </div>
+        <h1 class="font-serif-editorial text-4xl sm:text-5xl md:text-[54px] font-semibold tracking-[-0.02em] leading-[0.96] text-[#1C1917]">
+          It’s Dhitya’s <span class="italic text-[#A87732]">Eighteenth</span>
+        </h1>
+        <p class="text-xs sm:text-[13px] text-[#5C544D] mt-2 leading-relaxed max-w-xs sm:max-w-sm">
+          Resmi 18 tahun hari ini. Geser layar untuk memutar 3D, klik ruang kosong untuk kembang api emas, atau buka kado &amp; tiup lilinnya.
+        </p>
+      </div>
+
+      <!-- Top-Right Minimal Controls -->
+      <div id="top-actions" class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <button id="btn-music" type="button" class="btn-editorial paper-glass rounded-full px-3.5 py-2 text-xs font-semibold text-[#292524] flex items-center gap-1.5" title="Putar atau hentikan piano lembut">
+          <span id="music-icon" class="text-sm">🔇</span>
+          <span id="music-label">Piano</span>
+        </button>
+
+        <button id="btn-chapter" type="button" class="btn-editorial paper-glass rounded-full px-3.5 py-2 text-xs font-semibold text-[#8A6228] flex items-center gap-1.5" title="Buka kartu editorial Chapter 18">
+          <span>✦</span>
+          <span>Chapter 18</span>
+        </button>
+
+        <button id="btn-wishes" type="button" class="btn-editorial btn-gold rounded-full px-4 py-2 text-xs font-semibold flex items-center gap-2">
+          <span>Ucapan</span>
+          <span id="wish-count-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#C79850] text-[#FFFDF9]">3</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Editorial Toast Banner -->
+  <div id="toast-container" class="fixed top-24 sm:top-20 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- Bottom Minimal Action Dock -->
+  <div id="bottom-hud" class="fixed bottom-4 sm:bottom-6 left-0 right-0 z-20 px-3 pointer-events-none">
+    <div class="max-w-2xl mx-auto flex flex-col items-center gap-2.5">
+      <!-- Subtle Interaction Caption -->
+      <div id="hint-pill" class="paper-glass rounded-full px-3.5 py-1 text-[11px] text-[#5C544D] flex items-center gap-2 pointer-events-auto">
+        <span>Geser untuk putar • Klik ruang kosong = kembang api emas • Klik kado &amp; balon</span>
+        <button id="btn-close-hint" type="button" class="text-[#8A6228] hover:text-[#1C1917] font-semibold px-0.5" aria-label="Tutup petunjuk">✕</button>
+      </div>
+
+      <!-- Dock Bar -->
+      <div class="paper-glass rounded-full p-1.5 flex flex-wrap items-center justify-center gap-1.5 pointer-events-auto">
+        <button id="btn-candles" type="button" class="btn-editorial btn-amber-accent rounded-full px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+          <span id="candle-icon">🌬️</span>
+          <span id="candle-label">Tiup Lilin</span>
+        </button>
+
+        <button id="btn-firework" type="button" class="btn-editorial rounded-full px-3.5 py-2 text-xs font-semibold text-[#1C1917] bg-[#1C1917]/[0.05] hover:bg-[#1C1917]/[0.10] flex items-center gap-1.5">
+          <span>✨</span>
+          <span>Kembang Api</span>
+        </button>
+
+        <button id="btn-write-quick" type="button" class="btn-editorial rounded-full px-3.5 py-2 text-xs font-semibold text-[#8A6228] bg-[#B68642]/[0.12] hover:bg-[#B68642]/[0.20] flex items-center gap-1.5">
+          <span>✎</span>
+          <span>Tulis Ucapan</span>
+        </button>
+
+        <button id="btn-reset-view" type="button" class="btn-editorial rounded-full px-3 py-2 text-xs font-medium text-[#5C544D] hover:text-[#1C1917] hover:bg-[#1C1917]/[0.06]" title="Kembalikan posisi kamera awal">
+          ↺ Reset
+        </button>
+
+        <button id="btn-clean-mode" type="button" class="btn-editorial rounded-full px-3 py-2 text-xs font-medium text-[#5C544D] hover:text-[#1C1917] hover:bg-[#1C1917]/[0.06]" title="Mode tampilan bersih">
+          Bersih
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restore UI Button (Clean Mode) -->
+  <button id="btn-restore-hud" type="button" class="hidden fixed bottom-5 right-5 z-30 btn-editorial paper-glass rounded-full px-4 py-2 text-xs font-semibold text-[#1C1917]">
+    Tampilkan UI
+  </button>
+
+  <!-- Wishes Wall & No-Login Drawer -->
+  <div id="wishes-overlay" class="hidden fixed inset-0 z-40 bg-[#1C1917]/25 backdrop-blur-[3px] flex justify-end">
+    <aside id="wishes-drawer" class="paper-solid w-full max-w-md h-full flex flex-col border-l border-[#1C1917]/10 text-[#1C1917]">
+      <!-- Header -->
+      <div class="px-5 py-5 border-b border-[#1C1917]/10 flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-semibold tracking-[0.16em] uppercase text-[#9A6E31]">Guestbook • No Login</span>
+          <h2 class="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#1C1917] leading-tight mt-0.5">
+            Dinding Ucapan Dhitya
+          </h2>
+        </div>
+        <button id="btn-close-wishes" type="button" class="w-9 h-9 rounded-full bg-[#1C1917]/[0.06] hover:bg-[#1C1917]/[0.12] flex items-center justify-center text-[#1C1917] text-sm font-semibold" aria-label="Tutup dinding ucapan">✕</button>
+      </div>
+
+      <!-- Segmented Tabs -->
+      <div class="px-5 pt-4">
+        <div class="p-1 rounded-full bg-[#1C1917]/[0.06] flex gap-1">
+          <button id="tab-all-wishes" type="button" class="flex-1 py-2 rounded-full text-xs font-semibold bg-[#1C1917] text-[#FAF6F0] transition-colors">
+            Semua Ucapan (<span id="tab-wish-count">3</span>)
+          </button>
+          <button id="tab-write-wish" type="button" class="flex-1 py-2 rounded-full text-xs font-semibold text-[#5C544D] hover:text-[#1C1917] transition-colors">
+            Tulis Ucapan
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel: Write Wish -->
+      <div id="panel-write-wish" class="hidden p-5 flex-1 overflow-y-auto wish-scroll">
+        <form id="wish-form" class="space-y-4" novalidate>
+          <div>
+            <label for="wish-name" class="block text-[11px] font-semibold tracking-wider uppercase text-[#6B635B] mb-1.5">Nama Kamu</label>
+            <input id="wish-name" type="text" maxlength="40" placeholder="Misal: Raka / Teman Sekelas" class="w-full rounded-xl bg-white/80 border border-[#1C1917]/15 px-3.5 py-2.5 text-sm text-[#1C1917] placeholder-[#A1978C] focus:outline-none focus:border-[#B68642]" />
+          </div>
+
+          <div>
+            <span class="block text-[11px] font-semibold tracking-wider uppercase text-[#6B635B] mb-1.5">Tanda Kecil</span>
+            <div id="emoji-picker" class="flex flex-wrap gap-2">
+              <button type="button" data-emoji="🥂" class="emoji-opt w-10 h-10 rounded-xl bg-[#B68642]/15 border-2 border-[#B68642] text-base flex items-center justify-center">🥂</button>
+              <button type="button" data-emoji="🎂" class="emoji-opt w-10 h-10 rounded-xl bg-white/70 border border-[#1C1917]/12 text-base flex items-center justify-center hover:bg-white">🎂</button>
+              <button type="button" data-emoji="✨" class="emoji-opt w-10 h-10 rounded-xl bg-white/70 border border-[#1C1917]/12 text-base flex items-center justify-center hover:bg-white">✨</button>
+              <button type="button" data-emoji="🎁" class="emoji-opt w-10 h-10 rounded-xl bg-white/70 border border-[#1C1917]/12 text-base flex items-center justify-center hover:bg-white">🎁</button>
+              <button type="button" data-emoji="🤍" class="emoji-opt w-10 h-10 rounded-xl bg-white/70 border border-[#1C1917]/12 text-base flex items-center justify-center hover:bg-white">🤍</button>
+              <button type="button" data-emoji="🕯️" class="emoji-opt w-10 h-10 rounded-xl bg-white/70 border border-[#1C1917]/12 text-base flex items-center justify-center hover:bg-white">🕯️</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="wish-message" class="block text-[11px] font-semibold tracking-wider uppercase text-[#6B635B] mb-1.5">Ucapan Buat Dhitya</label>
+            <textarea id="wish-message" rows="4" maxlength="280" placeholder="Tulis doa hangat, pesan lucu, atau harapan untuk usia ke-18 Dhitya..." class="w-full rounded-xl bg-white/80 border border-[#1C1917]/15 px-3.5 py-2.5 text-sm text-[#1C1917] placeholder-[#A1978C] focus:outline-none focus:border-[#B68642] resize-none"></textarea>
+            <div class="flex justify-between items-center mt-1.5">
+              <span id="form-error" class="text-xs text-[#B94A3E] font-medium"></span>
+              <span id="char-count" class="text-[11px] text-[#8C8379]">0/280</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-editorial btn-gold w-full py-3 rounded-full font-semibold text-xs tracking-wide uppercase">
+            Kirim Ucapan ke Dinding
+          </button>
+        </form>
+      </div>
+
+      <!-- Panel: All Wishes -->
+      <div id="panel-all-wishes" class="p-5 flex-1 overflow-y-auto wish-scroll">
+        <div id="wishes-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3.5 border-t border-[#1C1917]/10 bg-[#F3ECE0]/70 text-[11px] text-[#6B635B] text-center">
+        Tersimpan otomatis di browser ini — tanpa perlu login.
+      </div>
+    </aside>
+  </div>
+
+  <!-- Editorial Chapter 18 Card Modal -->
+  <div id="chapter-overlay" class="hidden fixed inset-0 z-40 bg-[#1C1917]/30 backdrop-blur-[4px] flex items-center justify-center p-4">
+    <div id="chapter-card" class="paper-solid rounded-3xl w-full max-w-md p-6 sm:p-7 relative">
+      <button id="btn-close-chapter" type="button" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#1C1917]/[0.06] hover:bg-[#1C1917]/[0.12] flex items-center justify-center text-[#1C1917] text-xs font-semibold" aria-label="Tutup kartu Chapter 18">✕</button>
+
+      <div class="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#9A6E31] mb-1">Personal Edition • 30 Nov</div>
+      <div class="flex items-baseline justify-between border-b border-[#1C1917]/12 pb-4 mb-5">
+        <h2 class="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#1C1917]">
+          Dhitya <span class="italic text-[#A87732]">Ch. 18</span>
+        </h2>
+        <span class="font-serif-editorial text-4xl font-semibold text-[#B68642]">18</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <div class="rounded-2xl bg-white/75 border border-[#1C1917]/10 p-3.5">
+          <div class="text-[10px] uppercase tracking-wider text-[#78716C] font-semibold">Status</div>
+          <div class="text-sm font-semibold text-[#1C1917] mt-1">Resmi 18 Tahun</div>
+          <div class="text-[11px] text-[#8A6228] mt-0.5">Dewasa* (S&amp;K berlaku)</div>
+        </div>
+        <div class="rounded-2xl bg-white/75 border border-[#1C1917]/10 p-3.5">
+          <div class="text-[10px] uppercase tracking-wider text-[#78716C] font-semibold">Kado Dibuka</div>
+          <div id="stat-gifts-opened" class="text-sm font-semibold text-[#1C1917] mt-1">0 dari 5 Kado</div>
+          <div class="h-1.5 rounded-full bg-[#1C1917]/10 mt-2 overflow-hidden">
+            <div id="stat-gifts-bar" class="h-full w-0 bg-[#B68642] rounded-full transition-all duration-300"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[#F4ECE0] border border-[#B68642]/25 p-4 text-xs text-[#44403C] leading-relaxed mb-5">
+        <strong class="text-[#1C1917]">Catatan Chapter 18:</strong> Klik kelima kotak kado di sekitar kue untuk membuka kejutan kecil, pecahkan balon satinnya, tiup lilin untuk membuat harapan, dan tinggalkan jejak di Dinding Ucapan.
+      </div>
+
+      <button id="btn-chapter-celebrate" type="button" class="btn-editorial btn-gold w-full py-3 rounded-full text-xs font-semibold tracking-wide uppercase">
+        ✨ Luncurkan Kembang Api Emas
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+
+      // ============================================================
+      // 0. GSAP WITH BUILT-IN SPRING FALLBACK (100% Resilient)
+      // ============================================================
+      const anim = (typeof window.gsap !== 'undefined' && window.gsap) ? window.gsap : (() => {
+        const eases = {
+          'power2.out': t => 1 - Math.pow(1 - t, 2),
+          'power2.in': t => t * t,
+          'power3.out': t => 1 - Math.pow(1 - t, 3),
+          'power3.inOut': t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2,
+          'back.out': t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+          'bounce.out': t => {
+            if (t < 1/2.75) return 7.5625*t*t;
+            if (t < 2/2.75) { t -= 1.5/2.75; return 7.5625*t*t + 0.75; }
+            if (t < 2.5/2.75) { t -= 2.25/2.75; return 7.5625*t*t + 0.9375; }
+            t -= 2.625/2.75; return 7.5625*t*t + 0.984375;
+          }
+        };
+        const getEase = name => {
+          if (!name) return eases['power2.out'];
+          for (const k of Object.keys(eases)) if (String(name).startsWith(k)) return eases[k];
+          return eases['power2.out'];
+        };
+        const resolveTargets = t => {
+          if (typeof t === 'string') return Array.from(document.querySelectorAll(t));
+          if (Array.isArray(t)) return t.flatMap(resolveTargets);
+          return t ? [t] : [];
+        };
+        const applyDom = (el, state) => {
+          if (!(el instanceof Element)) return;
+          if (state.opacity !== undefined) el.style.opacity = state.opacity;
+          const x = state.x || 0, y = state.y || 0, s = state.scale !== undefined ? state.scale : 1;
+          if (state.x !== undefined || state.y !== undefined || state.scale !== undefined) {
+            el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
+          }
+        };
+        const tweenOne = (target, fromVars, toVars) => {
+          const dur = (toVars.duration ?? 0.4) * 1000;
+          const delay = (toVars.delay ?? 0) * 1000;
+          const ease = getEase(toVars.ease);
+          const keys = Object.keys(toVars).filter(k => !['duration','delay','ease','onComplete','stagger','yoyo','repeat'].includes(k));
+          const isDom = target instanceof Element;
+          const startVals = {};
+          keys.forEach(k => {
+            if (fromVars && fromVars[k] !== undefined) startVals[k] = fromVars[k];
+            else if (isDom) startVals[k] = k === 'opacity' ? parseFloat(getComputedStyle(target).opacity || 1) : (k === 'scale' ? 1 : 0);
+            else startVals[k] = target[k] ?? 0;
+          });
+          if (fromVars && isDom) applyDom(target, fromVars);
+          const startTime = performance.now() + delay;
+          const step = now => {
+            if (now < startTime) { requestAnimationFrame(step); return; }
+            const raw = dur <= 0 ? 1 : Math.min(1, (now - startTime) / dur);
+            const p = ease(raw);
+            const cur = {};
+            keys.forEach(k => {
+              const v = startVals[k] + (toVars[k] - startVals[k]) * p;
+              cur[k] = v;
+              if (!isDom) target[k] = v;
+            });
+            if (isDom) applyDom(target, cur);
+            if (raw < 1) requestAnimationFrame(step);
+            else if (toVars.onComplete) toVars.onComplete();
+          };
+          requestAnimationFrame(step);
+        };
+        const api = {
+          to(t, v) {
+            resolveTargets(t).forEach((el, idx) => tweenOne(el, null, { ...v, delay: (v.delay || 0) + idx * (v.stagger || 0) }));
+            return api;
+          },
+          from(t, v) {
+            const end = {};
+            Object.keys(v).forEach(k => {
+              if (['duration','delay','ease','onComplete','stagger'].includes(k)) end[k] = v[k];
+              else end[k] = k === 'opacity' || k === 'scale' ? 1 : 0;
+            });
+            resolveTargets(t).forEach((el, idx) => tweenOne(el, v, { ...end, delay: (v.delay || 0) + idx * (v.stagger || 0) }));
+            return api;
+          },
+          fromTo(t, f, v) {
+            resolveTargets(t).forEach((el, idx) => tweenOne(el, f, { ...v, delay: (v.delay || 0) + idx * (v.stagger || 0) }));
+            return api;
+          },
+          killTweensOf() {},
+          timeline() {
+            let offset = 0;
+            const tl = {
+              to(t, v, pos) {
+                const d = pos === '<' ? Math.max(0, offset - (v.duration || 0.3)) : offset;
+                api.to(t, { ...v, delay: (v.delay || 0) + d });
+                if (pos !== '<') offset += (v.duration || 0.3) + (v.delay || 0);
+                return tl;
+              }
+            };
+            return tl;
+          }
+        };
+        return api;
+      })();
+
+      // ============================================================
+      // 1. STATE & SAFE STORAGE
+      // ============================================================
+      const STORAGE_KEY = 'dhitya_18th_editorial_wishes_v1';
+
+      const DEFAULT_WISHES = [
+        {
+          id: 'ed-1',
+          name: 'Meja Patisserie 3D',
+          emoji: '🎂',
+          message: 'Selamat menginjak usia 18, Dhitya! Lilinnya sudah siap—jangan lupa ditiup dan buat satu harapan paling berani untuk tahun ini.',
+          time: '30 Nov • Pembuka',
+          likes: 18,
+          liked: false
+        },
+        {
+          id: 'ed-2',
+          name: 'Catatan Chapter 18',
+          emoji: '🥂',
+          message: 'Resmi 18 tahun! Semoga bab baru ini penuh langkah mantap, tawa hangat, dan hal-hal baik yang datang tepat waktu.',
+          time: '30 Nov • Pembuka',
+          likes: 11,
+          liked: false
+        },
+        {
+          id: 'ed-3',
+          name: 'Pita Kado Emas',
+          emoji: '🎁',
+          message: 'Fun fact: di sekitar kue ada 5 kotak kado interaktif. Coba klik semuanya—ada beberapa perk rahasia khusus ulang tahun ke-18!',
+          time: '30 Nov • Pembuka',
+          likes: 7,
+          liked: false
+        }
+      ];
+
+      const GIFT_SURPRISES = [
+        '🎁 Kado 01 — Resmi 18 tahun: aura dewasa naik, tapi izin jajan es krim tengah malam tetap aktif.',
+        '🎁 Kado 02 — Voucher Hoki 2026–2027: semoga setiap rencana baik Dhitya dimudahkan jalannya.',
+        '🎁 Kado 03 — Perk Chapter 18: hak penuh merayakan diri sendiri tanpa rasa canggung hari ini.',
+        '🎁 Kado 04 — Bonus ketenangan pikiran: semoga makin banyak hari hangat dan makin sedikit drama.',
+        '🎁 Kado 05 — Doa paling sederhana: sehat selalu, panjang umur, dan makin bersinar di usia 18, Dhitya!'
+      ];
+
+      let wishes = loadWishes();
+      let selectedEmoji = '🥂';
+      let candlesLit = true;
+      let musicPlaying = false;
+      const openedGiftIndices = new Set();
+
+      function loadWishes() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {
+          // sandbox fallback
+        }
+        return DEFAULT_WISHES.map(w => ({ ...w }));
+      }
+
+      function saveWishes() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+        } catch (e) {
+          // ignore storage restrictions
+        }
+      }
+
+      // ============================================================
+      // 2. WARM ACOUSTIC PIANO SYNTHESIZER (WEB AUDIO API)
+      // ============================================================
+      let audioCtx = null;
+      let musicTimer = null;
+      let melodyIdx = 0;
+
+      // Gentle F-major / warm felt-piano Happy Birthday notes
+      const PIANO_MELODY = [
+        [261.63, 0.75, 174.61], [261.63, 0.25, 0], [293.66, 1.0, 0], [261.63, 1.0, 174.61], [349.23, 1.0, 0], [329.63, 2.0, 196.00],
+        [261.63, 0.75, 196.00], [261.63, 0.25, 0], [293.66, 1.0, 0], [261.63, 1.0, 196.00], [392.00, 1.0, 0], [349.23, 2.0, 174.61],
+        [261.63, 0.75, 174.61], [261.63, 0.25, 0], [523.25, 1.0, 220.00], [440.00, 1.0, 0], [349.23, 1.0, 233.08], [329.63, 1.0, 0], [293.66, 1.6, 0],
+        [466.16, 0.75, 233.08], [466.16, 0.25, 0], [440.00, 1.0, 174.61], [349.23, 1.0, 0], [392.00, 1.0, 196.00], [349.23, 2.4, 174.61]
+      ];
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playFeltPiano(freq, duration, volume = 0.08, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx || freq <= 0) return;
+        const now = ctx.currentTime + delay;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(480, now + duration);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const gain2 = ctx.createGain();
+        gain2.gain.setValueAtTime(0.22, now);
+
+        osc1.connect(filter);
+        osc2.connect(gain2);
+        gain2.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.05);
+        osc2.stop(now + duration + 0.05);
+      }
+
+      function schedulePianoNote() {
+        if (!musicPlaying) return;
+        const [mel, beats, bass] = PIANO_MELODY[melodyIdx % PIANO_MELODY.length];
+        const sec = beats * 0.44;
+        playFeltPiano(mel, sec * 1.15, 0.085);
+        if (bass > 0) {
+          playFeltPiano(bass, sec * 1.8, 0.045);
+        }
+        melodyIdx = (melodyIdx + 1) % PIANO_MELODY.length;
+        musicTimer = setTimeout(schedulePianoNote, sec * 1000);
+      }
+
+      function toggleMusic() {
+        ensureAudio();
+        musicPlaying = !musicPlaying;
+        const icon = document.getElementById('music-icon');
+        const label = document.getElementById('music-label');
+        if (musicPlaying) {
+          icon.textContent = '🎹';
+          label.textContent = 'Piano ON';
+          melodyIdx = 0;
+          schedulePianoNote();
+          showToast('🎹 Alunan piano hangat Happy Birthday dinyalakan.');
+        } else {
+          icon.textContent = '🔇';
+          label.textContent = 'Piano';
+          if (musicTimer) {
+            clearTimeout(musicTimer);
+            musicTimer = null;
+          }
+        }
+      }
+
+      function sfxSparkle() {
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        playFeltPiano(698.46, 0.35, 0.045, 0);
+        playFeltPiano(880.0, 0.4, 0.04, 0.06);
+        playFeltPiano(1046.5, 0.5, 0.035, 0.12);
+      }
+
+      function sfxSoftPop() {
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        playFeltPiano(440, 0.12, 0.06, 0);
+        playFeltPiano(587.33, 0.18, 0.04, 0.04);
+      }
+
+      function sfxBlowWish() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        [349.23, 440.0, 523.25, 698.46, 880.0].forEach((f, i) => {
+          playFeltPiano(f, 0.65, 0.06, i * 0.08);
+        });
+      }
+
+      // ============================================================
+      // 3. GSAP-ANIMATED EDITORIAL TOASTS
+      // ============================================================
+      function showToast(text) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'paper-solid rounded-2xl px-4 py-2.5 text-xs sm:text-[13px] font-medium text-[#1C1917] text-center border border-[#B68642]/35';
+        el.textContent = text;
+        container.appendChild(el);
+
+        anim.fromTo(
+          el,
+          { opacity: 0, y: -12, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'back.out(1.6)' }
+        );
+
+        setTimeout(() => {
+          anim.to(el, {
+            opacity: 0,
+            y: -10,
+            duration: 0.3,
+            ease: 'power2.in',
+            onComplete: () => el.remove()
+          });
+        }, 3800);
+      }
+
+      // ============================================================
+      // 4. THREE.JS WARM IVORY & EDITORIAL GOLD 3D STUDIO SCENE
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        44,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        120
+      );
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      container.appendChild(renderer.domElement);
+
+      // Warm Studio 3-Point Lighting
+      const hemiLight = new THREE.HemisphereLight(0xfffdf9, 0xdfd3c0, 0.95);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff5e4, 0.92);
+      keyLight.position.set(7, 13, 9);
+      scene.add(keyLight);
+
+      const warmRimLight = new THREE.DirectionalLight(0xf3d4a0, 0.55);
+      warmRimLight.position.set(-8, 6, -7);
+      scene.add(warmRimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xfff0db, 0.35);
+      fillLight.position.set(-5, 3, 8);
+      scene.add(fillLight);
+
+      const candleLight = new THREE.PointLight(0xffb454, 1.25, 11);
+      candleLight.position.set(0, 3.6, 0);
+      scene.add(candleLight);
+
+      // Helper: radial canvas textures (soft floor shadow + warm glow sprite)
+      function makeRadialTexture(stops) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        stops.forEach(([pos, col]) => g.addColorStop(pos, col));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const shadowTex = makeRadialTexture([
+        [0, 'rgba(60, 44, 28, 0.22)'],
+        [0.5, 'rgba(60, 44, 28, 0.08)'],
+        [1, 'rgba(60, 44, 28, 0)']
+      ]);
+
+      const flameHaloTex = makeRadialTexture([
+        [0, 'rgba(255, 224, 150, 0.9)'],
+        [0.4, 'rgba(245, 166, 65, 0.32)'],
+        [1, 'rgba(245, 166, 65, 0)']
+      ]);
+
+      const goldSparkTex = makeRadialTexture([
+        [0, 'rgba(255, 245, 214, 1)'],
+        [0.35, 'rgba(205, 150, 62, 0.85)'],
+        [1, 'rgba(182, 134, 66, 0)']
+      ]);
+
+      // Ground contact shadow plane under entire arrangement
+      const floorShadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(13.5, 13.5),
+        new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+      );
+      floorShadow.rotation.x = -Math.PI / 2;
+      floorShadow.position.y = -1.68;
+      scene.add(floorShadow);
+
+      // Subtle architectural brass floor ring
+      const stageRing = new THREE.Mesh(
+        new THREE.RingGeometry(4.45, 4.5, 96),
+        new THREE.MeshBasicMaterial({ color: 0xc59b5f, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      );
+      stageRing.rotation.x = -Math.PI / 2;
+      stageRing.position.y = -1.67;
+      scene.add(stageRing);
+
+      // --- A. REFINED 3-TIER PATISSERIE CAKE & TRAVERTINE STAND ---
+      const cakeGroup = new THREE.Group();
+      scene.add(cakeGroup);
+
+      const travertineMat = new THREE.MeshStandardMaterial({
+        color: 0xf1e8dc,
+        roughness: 0.52,
+        metalness: 0.05
+      });
+
+      const brushedGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xd4ad6a,
+        emissive: 0x5c3e10,
+        emissiveIntensity: 0.14,
+        metalness: 0.78,
+        roughness: 0.24
+      });
+
+      // Cake stand foot + tray
+      const standBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.35, 0.22, 40), travertineMat);
+      standBase.position.y = -1.56;
+      cakeGroup.add(standBase);
+
+      const standStem = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.42, 32), brushedGoldMat);
+      standStem.position.y = -1.28;
+      cakeGroup.add(standStem);
+
+      const standPlate = new THREE.Mesh(new THREE.CylinderGeometry(2.65, 2.55, 0.16, 48), travertineMat);
+      standPlate.position.y = -1.04;
+      cakeGroup.add(standPlate);
+
+      const plateTrim = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.032, 12, 72), brushedGoldMat);
+      plateTrim.rotation.x = Math.PI / 2;
+      plateTrim.position.y = -1.02;
+      cakeGroup.add(plateTrim);
+
+      function addEditorialTier(radius, height, yPos, cakeHex, glazeHex, pearls) {
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius * 1.015, height, 48),
+          new THREE.MeshStandardMaterial({ color: cakeHex, roughness: 0.58, metalness: 0.02 })
+        );
+        body.position.y = yPos;
+        body.userData.type = 'cake';
+        cakeGroup.add(body);
+
+        // Top smooth glaze
+        const cap = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 1.008, radius * 1.008, 0.1, 48),
+          new THREE.MeshStandardMaterial({ color: glazeHex, roughness: 0.34, metalness: 0.06 })
+        );
+        cap.position.y = yPos + height / 2 + 0.02;
+        cap.userData.type = 'cake';
+        cakeGroup.add(cap);
+
+        // Thin brushed gold ribbon band at tier base
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 1.02, radius * 1.02, 0.065, 48),
+          brushedGoldMat
+        );
+        band.position.y = yPos - height / 2 + 0.04;
+        cakeGroup.add(band);
+
+        // Delicate piped buttercream pearls
+        const pearlGeo = new THREE.SphereGeometry(0.08, 12, 12);
+        const pearlMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.42 });
+        for (let i = 0; i < pearls; i++) {
+          const a = (i / pearls) * Math.PI * 2;
+          const p = new THREE.Mesh(pearlGeo, pearlMat);
+          p.position.set(
+            Math.cos(a) * (radius * 1.005),
+            yPos + height / 2 + 0.04,
+            Math.sin(a) * (radius * 1.005)
+          );
+          cakeGroup.add(p);
+        }
+      }
+
+      // Warm ivory, soft champagne-blush, cream buttercream tiers
+      addEditorialTier(2.05, 1.02, -0.44, 0xf8f1e6, 0xecd9c0, 26);
+      addEditorialTier(1.52, 0.90, 0.53, 0xf4e4d2, 0xe7c9a6, 20);
+      addEditorialTier(1.06, 0.76, 1.37, 0xfbf6ee, 0xead4b5, 14);
+
+      // Subtle gold-leaf & terracotta dragees on top tier
+      const drageeColors = [0xd4ad6a, 0xc97a63, 0xf7efe4];
+      const drageeGeo = new THREE.SphereGeometry(0.042, 10, 10);
+      for (let i = 0; i < 24; i++) {
+        const d = new THREE.Mesh(
+          drageeGeo,
+          new THREE.MeshStandardMaterial({
+            color: drageeColors[i % drageeColors.length],
+            metalness: i % 3 === 0 ? 0.8 : 0.1,
+            roughness: 0.25
+          })
+        );
+        const r = 0.25 + (i % 5) * 0.14;
+        const a = i * 1.1;
+        d.position.set(Math.cos(a) * r, 1.81, Math.sin(a) * r);
+        cakeGroup.add(d);
+      }
+
+      // --- B. SCULPTURAL BRUSHED-GOLD "18" TOPPER ---
+      const topperGroup = new THREE.Group();
+      topperGroup.position.set(0, 2.28, 0);
+      cakeGroup.add(topperGroup);
+
+      // Digit "1"
+      const oneGroup = new THREE.Group();
+      oneGroup.position.x = -0.46;
+      const oneStem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.02, 18), brushedGoldMat);
+      oneStem.position.y = 0.52;
+      oneGroup.add(oneStem);
+
+      const oneSerifTop = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.12, 0.14), brushedGoldMat);
+      oneSerifTop.position.set(-0.11, 0.90, 0);
+      oneSerifTop.rotation.z = 0.52;
+      oneGroup.add(oneSerifTop);
+
+      const oneSerifBase = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.11, 0.16), brushedGoldMat);
+      oneSerifBase.position.y = 0.04;
+      oneGroup.add(oneSerifBase);
+      topperGroup.add(oneGroup);
+
+      // Digit "8"
+      const eightGroup = new THREE.Group();
+      eightGroup.position.x = 0.30;
+      const eightLow = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.082, 18, 36), brushedGoldMat);
+      eightLow.position.y = 0.31;
+      eightGroup.add(eightLow);
+
+      const eightHigh = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.078, 18, 36), brushedGoldMat);
+      eightHigh.position.y = 0.76;
+      eightGroup.add(eightHigh);
+      topperGroup.add(eightGroup);
+
+      // Slender brass topper pins
+      const pinGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.65, 8);
+      const p1 = new THREE.Mesh(pinGeo, brushedGoldMat);
+      p1.position.set(-0.46, -0.28, 0);
+      topperGroup.add(p1);
+      const p2 = new THREE.Mesh(pinGeo, brushedGoldMat);
+      p2.position.set(0.30, -0.28, 0);
+      topperGroup.add(p2);
+
+      // --- C. 6 SLENDER IVORY TAPER CANDLES ---
+      const candleFlames = [];
+      const candleShades = [0xfffbf4, 0xf2dfcb, 0xe7d2be, 0xfffbf4, 0xf2dfcb, 0xe7d2be];
+      const candleCount = 6;
+
+      for (let i = 0; i < candleCount; i++) {
+        const angle = (i / candleCount) * Math.PI * 2 + 0.32;
+        const r = 0.78;
+        const cx = Math.cos(angle) * r;
+        const cz = Math.sin(angle) * r;
+
+        const cGroup = new THREE.Group();
+        cGroup.position.set(cx, 1.78, cz);
+
+        const stick = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.048, 0.052, 0.62, 16),
+          new THREE.MeshStandardMaterial({ color: candleShades[i], roughness: 0.45 })
+        );
+        stick.position.y = 0.31;
+        stick.userData.type = 'cake';
+        cGroup.add(stick);
+
+        const goldCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 14), brushedGoldMat);
+        goldCollar.position.y = 0.03;
+        cGroup.add(goldCollar);
+
+        const wick = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.009, 0.009, 0.09, 6),
+          new THREE.MeshBasicMaterial({ color: 0x292524 })
+        );
+        wick.position.y = 0.65;
+        cGroup.add(wick);
+
+        const flameOuter = new THREE.Mesh(
+          new THREE.ConeGeometry(0.072, 0.24, 12),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.92 })
+        );
+        flameOuter.position.y = 0.79;
+        flameOuter.userData.type = 'cake';
+        cGroup.add(flameOuter);
+
+        const flameCore = new THREE.Mesh(
+          new THREE.ConeGeometry(0.035, 0.14, 10),
+          new THREE.MeshBasicMaterial({ color: 0xfffbeb })
+        );
+        flameCore.position.y = 0.76;
+        cGroup.add(flameCore);
+
+        const halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: flameHaloTex,
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.75
+          })
+        );
+        halo.scale.set(0.55, 0.55, 0.55);
+        halo.position.y = 0.79;
+        cGroup.add(halo);
+
+        candleFlames.push({
+          outer: flameOuter,
+          inner: flameCore,
+          halo,
+          pos: new THREE.Vector3(cx, 2.58, cz),
+          phase: i * 1.4
+        });
+
+        cakeGroup.add(cGroup);
+      }
+
+      const clickableObjects = [];
+      cakeGroup.traverse(obj => {
+        if (obj.isMesh && obj.userData.type === 'cake') {
+          clickableObjects.push(obj);
+        }
+      });
+
+      // --- D. 5 SATIN GIFT BOXES ARRANGED AROUND THE PEDESTAL (GROUNDED & CLICKABLE) ---
+      const giftBoxes = [];
+      const giftConfigs = [
+        { pos: [-3.35, -1.24, 1.45], rotY: 0.38, size: [0.92, 0.82, 0.92], box: 0xd49a79, rib: 0xd4ad6a }, // Warm Terracotta
+        { pos: [3.25, -1.27, 1.55],  rotY: -0.42, size: [0.86, 0.76, 0.86], box: 0xe6d5c1, rib: 0xb68642 }, // Champagne Sand
+        { pos: [-3.55, -1.30, -1.55], rotY: 0.85, size: [0.84, 0.72, 0.84], box: 0x9aa697, rib: 0xfaf6f0 }, // Muted Sage
+        { pos: [3.45, -1.22, -1.35], rotY: -0.7, size: [0.96, 0.86, 0.96], box: 0xf4ece1, rib: 0xc59b5f }, // Warm Ivory
+        { pos: [-1.85, -1.32, 3.05], rotY: 0.28, size: [0.80, 0.68, 0.80], box: 0xcbb6a2, rib: 0x292524 }  // Warm Taupe + Charcoal ribbon
+      ];
+
+      giftConfigs.forEach((cfg, idx) => {
+        const gGroup = new THREE.Group();
+        gGroup.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+        gGroup.rotation.y = cfg.rotY;
+
+        const [w, h, d] = cfg.size;
+        const boxMat = new THREE.MeshStandardMaterial({ color: cfg.box, roughness: 0.55, metalness: 0.04 });
+        const ribMat = new THREE.MeshStandardMaterial({ color: cfg.rib, roughness: 0.32, metalness: 0.45 });
+
+        // Soft individual shadow
+        const gShadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(w * 2.1, d * 2.1),
+          new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.75 })
+        );
+        gShadow.rotation.x = -Math.PI / 2;
+        gShadow.position.y = -h / 2 - 0.02;
+        gGroup.add(gShadow);
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
+        body.userData = { type: 'gift', index: idx };
+        gGroup.add(body);
+        clickableObjects.push(body);
+
+        const ribV1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.02, 0.13), ribMat);
+        gGroup.add(ribV1);
+        const ribV2 = new THREE.Mesh(new THREE.BoxGeometry(0.13, h + 0.02, d + 0.03), ribMat);
+        gGroup.add(ribV2);
+
+        // Lid group (animated with GSAP on click!)
+        const lidGroup = new THREE.Group();
+        lidGroup.position.y = h / 2 + 0.05;
+
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.14, d + 0.08), boxMat);
+        lid.userData = { type: 'gift', index: idx };
+        lidGroup.add(lid);
+        clickableObjects.push(lid);
+
+        const lidRib1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.155, 0.13), ribMat);
+        lidGroup.add(lidRib1);
+        const lidRib2 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.155, d + 0.1), ribMat);
+        lidGroup.add(lidRib2);
+
+        const bow1 = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.036, 10, 20), ribMat);
+        bow1.position.set(-0.11, 0.14, 0);
+        bow1.rotation.z = 0.55;
+        lidGroup.add(bow1);
+
+        const bow2 = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.036, 10, 20), ribMat);
+        bow2.position.set(0.11, 0.14, 0);
+        bow2.rotation.z = -0.55;
+        lidGroup.add(bow2);
+
+        gGroup.add(lidGroup);
+        scene.add(gGroup);
+
+        giftBoxes.push({
+          group: gGroup,
+          lidGroup,
+          baseY: cfg.pos[1],
+          lidBaseY: h / 2 + 0.05
+        });
+      });
+
+      // --- E. 6 SATIN BALLOONS IN BALANCED EDITORIAL CLUSTERS (CLICK TO POP) ---
+      const balloons = [];
+      const balloonConfigs = [
+        { pos: [-4.15, 2.35, -0.8], color: 0xdec29b, scale: 1.02 }, // Champagne
+        { pos: [-3.35, 3.25, -1.9], color: 0xcf896e, scale: 0.90 }, // Soft Terracotta
+        { pos: [-4.65, 1.35, 0.5],  color: 0xf4ece1, scale: 0.84 }, // Pearl Ivory
+        { pos: [4.20, 2.45, -0.7],  color: 0xd4ad6a, scale: 1.00 }, // Warm Gold
+        { pos: [3.45, 3.40, -1.8],  color: 0x9ba896, scale: 0.88 }, // Muted Sage
+        { pos: [4.65, 1.45, 0.6],   color: 0xe6cdb6, scale: 0.84 }  // Blush Sand
+      ];
+
+      balloonConfigs.forEach((cfg, idx) => {
+        const bGroup = new THREE.Group();
+        bGroup.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: cfg.color,
+          roughness: 0.30,
+          metalness: 0.18
+        });
+
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.62 * cfg.scale, 28, 28), mat);
+        sphere.scale.set(0.92, 1.14, 0.92);
+        sphere.userData = { type: 'balloon', index: idx };
+        bGroup.add(sphere);
+        clickableObjects.push(sphere);
+
+        const knot = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.13, 10), mat);
+        knot.position.y = -0.72 * cfg.scale;
+        knot.rotation.x = Math.PI;
+        bGroup.add(knot);
+
+        const string = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.008, 0.008, 2.6, 6),
+          new THREE.MeshBasicMaterial({ color: 0xb68642, transparent: true, opacity: 0.45 })
+        );
+        string.position.y = -2.0 * cfg.scale;
+        bGroup.add(string);
+
+        scene.add(bGroup);
+        balloons.push({
+          group: bGroup,
+          baseY: cfg.pos[1],
+          phase: idx * 1.1,
+          popped: false,
+          respawnAt: 0
+        });
+      });
+
+      // --- F. SUBTLE WARM GOLDEN DUST MOTES ---
+      const dustCount = 120;
+      const dustPos = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * 18;
+        dustPos[i * 3 + 1] = -1.2 + Math.random() * 9.5;
+        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 14;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      const dustMat = new THREE.PointsMaterial({
+        size: 0.14,
+        map: goldSparkTex,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false
+      });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+
+      // --- G. WARM GOLD FIREWORKS, GOLD-LEAF CONFETTI & CANDLE SMOKE ---
+      const activeBursts = [];
+      const activeParticles = [];
+
+      function spawnGoldFirework(origin, count = 72, spread = 1.0) {
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const velocities = [];
+
+        // Warm editorial palette visible on light ivory background
+        const palette = [0xb68642, 0xd49b3e, 0xc2745a, 0x8f6224, 0xd9a760, 0x6b635b];
+        const c1 = new THREE.Color(palette[Math.floor(Math.random() * palette.length)]);
+        const c2 = new THREE.Color(palette[Math.floor(Math.random() * palette.length)]);
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = origin.x;
+          positions[i * 3 + 1] = origin.y;
+          positions[i * 3 + 2] = origin.z;
+
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const speed = (0.055 + Math.random() * 0.13) * spread;
+
+          velocities.push(new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * speed,
+            Math.cos(phi) * speed + 0.025,
+            Math.sin(phi) * Math.sin(theta) * speed
+          ));
+
+          const c = i % 2 === 0 ? c1 : c2;
+          colors[i * 3] = c.r;
+          colors[i * 3 + 1] = c.g;
+          colors[i * 3 + 2] = c.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.24,
+          map: goldSparkTex,
+          vertexColors: true,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.95
+        });
+
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+        activeBursts.push({ points, velocities, life: 1.0, decay: 0.016 });
+        sfxSparkle();
+      }
+
+      function spawnGoldConfetti(origin, count = 24) {
+        const shades = [0xc99a4e, 0xd4ad6a, 0xc2745a, 0x8d9a89, 0x292524];
+        const geo = new THREE.PlaneGeometry(0.15, 0.08);
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.MeshStandardMaterial({
+            color: shades[i % shades.length],
+            metalness: i % 2 === 0 ? 0.65 : 0.1,
+            roughness: 0.35,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 1
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.copy(origin);
+          scene.add(mesh);
+
+          activeParticles.push({
+            mesh,
+            vel: new THREE.Vector3(
+              (Math.random() - 0.5) * 0.18,
+              0.07 + Math.random() * 0.14,
+              (Math.random() - 0.5) * 0.18
+            ),
+            rotVel: new THREE.Vector3(
+              (Math.random() - 0.5) * 0.22,
+              (Math.random() - 0.5) * 0.22,
+              (Math.random() - 0.5) * 0.22
+            ),
+            life: 1.0,
+            decay: 0.011,
+            gravity: 0.0032
+          });
+        }
+      }
+
+      function spawnDelicateSmoke() {
+        const smokeTex = makeRadialTexture([
+          [0, 'rgba(130, 120, 110, 0.45)'],
+          [0.6, 'rgba(150, 140, 130, 0.15)'],
+          [1, 'rgba(150, 140, 130, 0)']
+        ]);
+        candleFlames.forEach(f => {
+          for (let i = 0; i < 6; i++) {
+            const mat = new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0.65 });
+            const sp = new THREE.Sprite(mat);
+            sp.scale.set(0.28, 0.28, 0.28);
+            sp.position.copy(f.pos).add(new THREE.Vector3(
+              (Math.random() - 0.5) * 0.12,
+              Math.random() * 0.22,
+              (Math.random() - 0.5) * 0.12
+            ));
+            scene.add(sp);
+            activeParticles.push({
+              mesh: sp,
+              vel: new THREE.Vector3((Math.random() - 0.5) * 0.01, 0.026 + Math.random() * 0.014, (Math.random() - 0.5) * 0.01),
+              rotVel: null,
+              life: 1.0,
+              decay: 0.012,
+              gravity: -0.0003
+            });
+          }
+        });
+      }
+
+      function launchEditorialFireworkShow() {
+        const spots = [
+          new THREE.Vector3(-2.8, 3.8, -0.5),
+          new THREE.Vector3(2.9, 4.1, 0.2),
+          new THREE.Vector3(0.0, 4.6, -1.2)
+        ];
+        spots.forEach((pos, i) => {
+          setTimeout(() => {
+            spawnGoldFirework(pos, 78, 1.05);
+            spawnGoldConfetti(pos, 18);
+          }, i * 210);
+        });
+      }
+
+      // ============================================================
+      // 5. CAMERA CONTROL — ZERO AUTO-ROTATE, SILKY DAMPING + GSAP
+      // ============================================================
+      const INITIAL_VIEW = { radius: 11.8, theta: 0.16, phi: 1.23, targetX: 0, targetY: 0.35 };
+      const camState = { ...INITIAL_VIEW };
+      const targetCam = { ...INITIAL_VIEW };
+      let isDragging = false;
+      let downPos = { x: 0, y: 0 };
+      let prevPos = { x: 0, y: 0 };
+
+      function applyCamera() {
+        camState.theta += (targetCam.theta - camState.theta) * 0.11;
+        camState.phi += (targetCam.phi - camState.phi) * 0.11;
+        camState.radius += (targetCam.radius - camState.radius) * 0.11;
+        camState.targetX += (targetCam.targetX - camState.targetX) * 0.1;
+        camState.targetY += (targetCam.targetY - camState.targetY) * 0.1;
+
+        const sinPhi = Math.sin(camState.phi);
+        camera.position.set(
+          camState.targetX + camState.radius * sinPhi * Math.sin(camState.theta),
+          camState.targetY + camState.radius * Math.cos(camState.phi),
+          camState.radius * sinPhi * Math.cos(camState.theta)
+        );
+        camera.lookAt(camState.targetX, camState.targetY, 0);
+      }
+
+      function resetCameraView() {
+        anim.to(targetCam, {
+          radius: INITIAL_VIEW.radius,
+          theta: INITIAL_VIEW.theta,
+          phi: INITIAL_VIEW.phi,
+          targetX: INITIAL_VIEW.targetX,
+          targetY: INITIAL_VIEW.targetY,
+          duration: 0.9,
+          ease: 'power3.out'
+        });
+      }
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      function handleSceneClick(clientX, clientY) {
+        ensureAudio();
+        pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(clickableObjects, false);
+
+        if (hits.length > 0) {
+          const data = hits[0].object.userData;
+
+          if (data.type === 'balloon') {
+            const b = balloons[data.index];
+            if (b && !b.popped) {
+              b.popped = true;
+              const popPos = b.group.position.clone();
+              anim.to(b.group.scale, {
+                x: 1.28,
+                y: 1.28,
+                z: 1.28,
+                duration: 0.1,
+                ease: 'power2.out',
+                onComplete: () => {
+                  b.group.visible = false;
+                  b.group.scale.set(1, 1, 1);
+                  b.respawnAt = performance.now() + 4500;
+                }
+              });
+              spawnGoldFirework(popPos, 46, 0.8);
+              spawnGoldConfetti(popPos, 18);
+              sfxSoftPop();
+              showToast('🎈 Pop! Konfeti emas berjatuhan.');
+            }
+            return;
+          }
+
+          if (data.type === 'gift') {
+            const g = giftBoxes[data.index];
+            if (g) {
+              openedGiftIndices.add(data.index);
+              updateChapterStats();
+
+              // Crisp GSAP playful spring hop + lid pop
+              anim.killTweensOf(g.group.position);
+              anim.killTweensOf(g.lidGroup.position);
+              anim.killTweensOf(g.lidGroup.rotation);
+
+              anim.timeline()
+                .to(g.group.position, { y: g.baseY + 0.45, duration: 0.22, ease: 'power2.out' })
+                .to(g.group.position, { y: g.baseY, duration: 0.45, ease: 'bounce.out' });
+
+              anim.timeline()
+                .to(g.lidGroup.position, { y: g.lidBaseY + 0.42, duration: 0.25, ease: 'back.out(2)' })
+                .to(g.lidGroup.rotation, { z: 0.25, duration: 0.25, ease: 'power2.out' }, '<')
+                .to(g.lidGroup.position, { y: g.lidBaseY, duration: 0.42, ease: 'power3.inOut', delay: 0.35 })
+                .to(g.lidGroup.rotation, { z: 0, duration: 0.35, ease: 'power2.out' }, '<');
+
+              const burstOrigin = g.group.position.clone().add(new THREE.Vector3(0, 0.75, 0));
+              spawnGoldFirework(burstOrigin, 60, 0.85);
+              spawnGoldConfetti(burstOrigin, 20);
+              showToast(GIFT_SURPRISES[data.index % GIFT_SURPRISES.length]);
+            }
+            return;
+          }
+
+          if (data.type === 'cake') {
+            toggleCandles();
+            return;
+          }
+        }
+
+        // Empty ivory studio click -> refined golden firework
+        const dir = raycaster.ray.direction.clone();
+        const burstPos = camera.position.clone().add(dir.multiplyScalar(10.5));
+        spawnGoldFirework(burstPos, 74, 0.95);
+        spawnGoldConfetti(burstPos, 16);
+      }
+
+      container.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        downPos = { x: e.clientX, y: e.clientY };
+        prevPos = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevPos.x;
+        const dy = e.clientY - prevPos.y;
+        prevPos = { x: e.clientX, y: e.clientY };
+
+        targetCam.theta -= dx * 0.007;
+        targetCam.phi = Math.max(0.55, Math.min(1.85, targetCam.phi - dy * 0.006));
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+        if (moved < 6) {
+          handleSceneClick(e.clientX, e.clientY);
+        }
+      });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetCam.radius = Math.max(7.2, Math.min(17.5, targetCam.radius + e.deltaY * 0.007));
+      }, { passive: false });
+
+      // ============================================================
+      // 6. CANDLES, WISHES DRAWER & CHAPTER 18 MODAL (GSAP MOTION)
+      // ============================================================
+      function toggleCandles() {
+        ensureAudio();
+        candlesLit = !candlesLit;
+        const icon = document.getElementById('candle-icon');
+        const label = document.getElementById('candle-label');
+
+        candleFlames.forEach(f => {
+          f.outer.visible = candlesLit;
+          f.inner.visible = candlesLit;
+          f.halo.visible = candlesLit;
+        });
+
+        if (!candlesLit) {
+          anim.to(candleLight, { intensity: 0, duration: 0.35 });
+          anim.fromTo(cakeGroup.scale, { x: 1, y: 1, z: 1 }, { x: 1.03, y: 0.98, z: 1.03, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out' });
+          icon.textContent = '🕯️';
+          label.textContent = 'Nyalakan Lilin';
+          spawnDelicateSmoke();
+          sfxBlowWish();
+          launchEditorialFireworkShow();
+          showToast('✨ Make a wish, Dhitya — selamat datang di Chapter 18!');
+        } else {
+          anim.to(candleLight, { intensity: 1.25, duration: 0.4 });
+          icon.textContent = '🌬️';
+          label.textContent = 'Tiup Lilin';
+          sfxSparkle();
+          showToast('🕯️ Lilin kembali menyala hangat.');
+        }
+      }
+
+      function updateChapterStats() {
+        const count = openedGiftIndices.size;
+        document.getElementById('stat-gifts-opened').textContent = `${count} dari 5 Kado`;
+        document.getElementById('stat-gifts-bar').style.width = `${(count / 5) * 100}%`;
+      }
+
+      // Wishes Drawer
+      const wishesOverlay = document.getElementById('wishes-overlay');
+      const wishesDrawer = document.getElementById('wishes-drawer');
+      const panelAll = document.getElementById('panel-all-wishes');
+      const panelWrite = document.getElementById('panel-write-wish');
+      const tabAll = document.getElementById('tab-all-wishes');
+      const tabWrite = document.getElementById('tab-write-wish');
+
+      function setWishesTab(tab) {
+        if (tab === 'write') {
+          panelAll.classList.add('hidden');
+          panelWrite.classList.remove('hidden');
+          tabWrite.className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#1C1917] text-[#FAF6F0] transition-colors';
+          tabAll.className = 'flex-1 py-2 rounded-full text-xs font-semibold text-[#5C544D] hover:text-[#1C1917] transition-colors';
+          setTimeout(() => document.getElementById('wish-name').focus(), 120);
+        } else {
+          panelWrite.classList.add('hidden');
+          panelAll.classList.remove('hidden');
+          tabAll.className = 'flex-1 py-2 rounded-full text-xs font-semibold bg-[#1C1917] text-[#FAF6F0] transition-colors';
+          tabWrite.className = 'flex-1 py-2 rounded-full text-xs font-semibold text-[#5C544D] hover:text-[#1C1917] transition-colors';
+        }
+      }
+
+      function openWishesDrawer(defaultTab = 'all') {
+        renderWishes();
+        setWishesTab(defaultTab);
+        wishesOverlay.classList.remove('hidden');
+        anim.fromTo(wishesDrawer, { x: 80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.38, ease: 'power3.out' });
+        // Gently shift 3D framing on desktop so cake stays centered beside drawer
+        if (window.innerWidth >= 900) {
+          anim.to(targetCam, { targetX: 1.5, duration: 0.7, ease: 'power3.out' });
+        }
+      }
+
+      function closeWishesDrawer() {
+        anim.to(wishesDrawer, {
+          x: 60,
+          opacity: 0,
+          duration: 0.25,
+          ease: 'power2.in',
+          onComplete: () => wishesOverlay.classList.add('hidden')
+        });
+        anim.to(targetCam, { targetX: 0, duration: 0.7, ease: 'power3.out' });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderWishes() {
+        const list = document.getElementById('wishes-list');
+        document.getElementById('wish-count-badge').textContent = String(wishes.length);
+        document.getElementById('tab-wish-count').textContent = String(wishes.length);
+
+        list.innerHTML = wishes.map(w => `
+          <article class="rounded-2xl bg-white/80 border border-[#1C1917]/10 p-4 hover:border-[#B68642]/45 transition-colors">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-[#F4ECE0] border border-[#B68642]/25 flex items-center justify-center text-sm">${escapeHtml(w.emoji)}</span>
+                <div>
+                  <div class="text-sm font-semibold text-[#1C1917] leading-tight">${escapeHtml(w.name)}</div>
+                  <div class="text-[11px] text-[#8C8379]">${escapeHtml(w.time)}</div>
+                </div>
+              </div>
+              <button type="button" data-like-id="${escapeHtml(w.id)}" class="like-wish-btn px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${w.liked ? 'bg-[#C2745A]/15 border-[#C2745A]/40 text-[#A8533A]' : 'bg-[#1C1917]/[0.04] border-[#1C1917]/10 text-[#6B635B] hover:bg-[#1C1917]/[0.08]'}">
+                ${w.liked ? '♥' : '♡'} ${w.likes}
+              </button>
+            </div>
+            <p class="text-[13px] text-[#44403C] leading-relaxed">${escapeHtml(w.message)}</p>
+          </article>
+        `).join('');
+      }
+
+      document.getElementById('wishes-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.like-wish-btn');
+        if (!btn) return;
+        const id = btn.getAttribute('data-like-id');
+        const target = wishes.find(w => w.id === id);
+        if (!target) return;
+        target.liked = !target.liked;
+        target.likes += target.liked ? 1 : -1;
+        saveWishes();
+        renderWishes();
+      });
+
+      document.getElementById('emoji-picker').addEventListener('click', (e) => {
+        const btn = e.target.closest('.emoji-opt');
+        if (!btn) return;
+        selectedEmoji = btn.getAttribute('data-emoji') || '🥂';
+        document.querySelectorAll('.emoji-opt').forEach(el => {
+          const active = el === btn;
+          el.className = active
+            ? 'emoji-opt w-10 h-10 rounded-xl bg-[#B68642]/15 border-2 border-[#B68642] text-base flex items-center justify-center'
+            : 'emoji-opt w-10 h-10 rounded-xl bg-white/70 border border-[#1C1917]/12 text-base flex items-center justify-center hover:bg-white';
+        });
+      });
+
+      const wishMsgEl = document.getElementById('wish-message');
+      wishMsgEl.addEventListener('input', () => {
+        document.getElementById('char-count').textContent = `${wishMsgEl.value.length}/280`;
+      });
+
+      document.getElementById('wish-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameEl = document.getElementById('wish-name');
+        const errEl = document.getElementById('form-error');
+        const name = nameEl.value.trim();
+        const message = wishMsgEl.value.trim();
+
+        if (!name || !message) {
+          errEl.textContent = 'Tulis nama dan ucapanmu terlebih dulu ya.';
+          return;
+        }
+        errEl.textContent = '';
+
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+
+        wishes.unshift({
+          id: 'w-' + Date.now(),
+          name,
+          emoji: selectedEmoji,
+          message,
+          time: `Baru saja • ${hh}:${mm}`,
+          likes: 1,
+          liked: true
+        });
+        saveWishes();
+
+        nameEl.value = '';
+        wishMsgEl.value = '';
+        document.getElementById('char-count').textContent = '0/280';
+
+        renderWishes();
+        setWishesTab('all');
+        ensureAudio();
+        sfxSparkle();
+        launchEditorialFireworkShow();
+        showToast(`🥂 Ucapan dari ${name} sudah terpasang di Dinding Ucapan!`);
+      });
+
+      // Chapter 18 Modal
+      const chapterOverlay = document.getElementById('chapter-overlay');
+      const chapterCard = document.getElementById('chapter-card');
+
+      function openChapterModal() {
+        updateChapterStats();
+        chapterOverlay.classList.remove('hidden');
+        anim.fromTo(chapterCard, { y: 18, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.36, ease: 'back.out(1.4)' });
+      }
+
+      function closeChapterModal() {
+        anim.to(chapterCard, {
+          y: 12,
+          scale: 0.97,
+          opacity: 0,
+          duration: 0.22,
+          ease: 'power2.in',
+          onComplete: () => chapterOverlay.classList.add('hidden')
+        });
+      }
+
+      // Bindings
+      document.getElementById('btn-music').addEventListener('click', toggleMusic);
+      document.getElementById('btn-candles').addEventListener('click', toggleCandles);
+      document.getElementById('btn-firework').addEventListener('click', () => {
+        ensureAudio();
+        launchEditorialFireworkShow();
+      });
+      document.getElementById('btn-wishes').addEventListener('click', () => openWishesDrawer('all'));
+      document.getElementById('btn-write-quick').addEventListener('click', () => openWishesDrawer('write'));
+      document.getElementById('btn-close-wishes').addEventListener('click', closeWishesDrawer);
+      wishesOverlay.addEventListener('click', (e) => {
+        if (e.target === wishesOverlay) closeWishesDrawer();
+      });
+      tabAll.addEventListener('click', () => setWishesTab('all'));
+      tabWrite.addEventListener('click', () => setWishesTab('write'));
+
+      document.getElementById('btn-chapter').addEventListener('click', openChapterModal);
+      document.getElementById('btn-close-chapter').addEventListener('click', closeChapterModal);
+      chapterOverlay.addEventListener('click', (e) => {
+        if (e.target === chapterOverlay) closeChapterModal();
+      });
+      document.getElementById('btn-chapter-celebrate').addEventListener('click', () => {
+        closeChapterModal();
+        ensureAudio();
+        launchEditorialFireworkShow();
+      });
+
+      document.getElementById('btn-reset-view').addEventListener('click', resetCameraView);
+      document.getElementById('btn-close-hint').addEventListener('click', () => {
+        document.getElementById('hint-pill').classList.add('hidden');
+      });
+
+      const topHud = document.getElementById('top-hud');
+      const bottomHud = document.getElementById('bottom-hud');
+      const btnRestore = document.getElementById('btn-restore-hud');
+
+      document.getElementById('btn-clean-mode').addEventListener('click', () => {
+        anim.to([topHud, bottomHud], { opacity: 0, duration: 0.3, onComplete: () => {
+          topHud.classList.add('pointer-events-none', 'hidden');
+          bottomHud.classList.add('pointer-events-none', 'hidden');
+          btnRestore.classList.remove('hidden');
+          anim.fromTo(btnRestore, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25 });
+        }});
+      });
+
+      btnRestore.addEventListener('click', () => {
+        btnRestore.classList.add('hidden');
+        topHud.classList.remove('hidden');
+        bottomHud.classList.remove('hidden');
+        anim.to([topHud, bottomHud], { opacity: 1, duration: 0.35 });
+      });
+
+      // ============================================================
+      // 7. GSAP OPENING ENTRANCE & RENDER LOOP (NO AUTO-ROTATE)
+      // ============================================================
+      function playOpeningChoreography() {
+        anim.from('#masthead > *', {
+          y: 16,
+          opacity: 0,
+          duration: 0.75,
+          stagger: 0.1,
+          ease: 'power3.out'
+        });
+        anim.from('#top-actions > *', {
+          y: -12,
+          opacity: 0,
+          duration: 0.6,
+          stagger: 0.08,
+          ease: 'power3.out',
+          delay: 0.15
+        });
+        anim.from('#bottom-hud', {
+          y: 22,
+          opacity: 0,
+          duration: 0.7,
+          ease: 'power3.out',
+          delay: 0.25
+        });
+
+        // Playful refined spring entrance for 3D cake
+        cakeGroup.scale.set(0.86, 0.86, 0.86);
+        anim.to(cakeGroup.scale, {
+          x: 1,
+          y: 1,
+          z: 1,
+          duration: 1.05,
+          ease: 'back.out(1.4)'
+        });
+      }
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        const nowMs = performance.now();
+
+        // Pure user-controlled camera (zero auto-rotate)
+        applyCamera();
+
+        // Gentle candle flame flicker
+        if (candlesLit) {
+          candleLight.intensity = 1.18 + Math.sin(t * 13) * 0.14 + Math.cos(t * 19) * 0.08;
+          candleFlames.forEach(f => {
+            const fl = 0.92 + Math.sin(t * 12 + f.phase) * 0.12;
+            f.outer.scale.set(1, fl, 1);
+            f.inner.scale.set(1, fl * 0.96, 1);
+            f.outer.rotation.z = Math.sin(t * 7 + f.phase) * 0.06;
+            f.halo.scale.setScalar(0.52 + Math.sin(t * 10 + f.phase) * 0.05);
+          });
+        }
+
+        // Subtle satin balloon breath/bob & respawn
+        balloons.forEach(b => {
+          if (b.popped) {
+            if (nowMs >= b.respawnAt) {
+              b.popped = false;
+              b.group.visible = true;
+              b.group.scale.set(0.1, 0.1, 0.1);
+              anim.to(b.group.scale, { x: 1, y: 1, z: 1, duration: 0.65, ease: 'back.out(1.7)' });
+            }
+            return;
+          }
+          b.group.position.y = b.baseY + Math.sin(t * 1.15 + b.phase) * 0.18;
+          b.group.rotation.z = Math.sin(t * 0.9 + b.phase) * 0.04;
+        });
+
+        // Gentle golden dust drift
+        const dArr = dustPoints.geometry.attributes.position.array;
+        for (let i = 0; i < dustCount; i++) {
+          dArr[i * 3 + 1] += 0.0028;
+          if (dArr[i * 3 + 1] > 8.2) dArr[i * 3 + 1] = -1.2;
+        }
+        dustPoints.geometry.attributes.position.needsUpdate = true;
+
+        // Update warm gold fireworks
+        for (let i = activeBursts.length - 1; i >= 0; i--) {
+          const b = activeBursts[i];
+          const pos = b.points.geometry.attributes.position.array;
+          for (let j = 0; j < b.velocities.length; j++) {
+            const v = b.velocities[j];
+            v.y -= 0.0019;
+            v.multiplyScalar(0.982);
+            pos[j * 3] += v.x;
+            pos[j * 3 + 1] += v.y;
+            pos[j * 3 + 2] += v.z;
+          }
+          b.points.geometry.attributes.position.needsUpdate = true;
+          b.life -= b.decay;
+          b.points.material.opacity = Math.max(0, b.life);
+          if (b.life <= 0) {
+            scene.remove(b.points);
+            b.points.geometry.dispose();
+            b.points.material.dispose();
+            activeBursts.splice(i, 1);
+          }
+        }
+
+        // Update confetti & candle smoke
+        for (let i = activeParticles.length - 1; i >= 0; i--) {
+          const p = activeParticles[i];
+          p.vel.y -= p.gravity;
+          p.mesh.position.add(p.vel);
+          if (p.rotVel) {
+            p.mesh.rotation.x += p.rotVel.x;
+            p.mesh.rotation.y += p.rotVel.y;
+            p.mesh.rotation.z += p.rotVel.z;
+          }
+          p.life -= p.decay;
+          p.mesh.material.opacity = Math.max(0, p.life);
+          if (p.life <= 0) {
+            scene.remove(p.mesh);
+            if (p.mesh.geometry) p.mesh.geometry.dispose();
+            p.mesh.material.dispose();
+            activeParticles.splice(i, 1);
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Init
+      renderWishes();
+      updateChapterStats();
+      playOpeningChoreography();
+      animate();
+    })();
+  </script>
+</body>
+</html>

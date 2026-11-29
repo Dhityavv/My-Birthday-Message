@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "Wish": {
+      "title": "Birthday Wish & 3D Gift",
+      "description": "A real-time birthday greeting and associated 3D gift model placed around Dhitya's Chapter 18 cake.",
+      "type": "object",
+      "properties": {
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Display name of the visitor sending the birthday wish."
+        },
+        "relation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30,
+          "description": "Optional short relationship label (e.g., Teman Sekelas, Keluarga)."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Warm birthday message for Dhitya."
+        },
+        "emoji": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8,
+          "description": "Small celebratory icon chosen by the sender."
+        },
+        "giftModelIndex": {
+          "type": "integer",
+          "description": "Selected 3D gift model index from 0 to 9."
+        },
+        "likes": {
+          "type": "integer",
+          "description": "Total heart reactions received on this wish."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this wish is publicly displayed on the birthday stage."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the wish and gift were submitted."
+        }
+      },
+      "required": [
+        "senderName",
+        "relation",
+        "message",
+        "emoji",
+        "giftModelIndex",
+        "likes",
+        "isPublic",
+        "createdAt"
+      ]
+    },
+    "Admin": {
+      "title": "Dashboard Owner Admin",
+      "description": "Trusted owner admin record for direct Firestore moderation.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Verified owner email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Owner admin role."
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/wishes/{wishId}": {
+      "schema": { "$ref": "#/entities/Wish" },
+      "description": "Public real-time guestbook wishes and 3D gift placements."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Verified admin records for owner moderation."
+    }
+  }
+}

@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+:root {
+  --background: #FAF7F0;
+  --background-deep: #EFECE2;
+  --surface: #EDF2EA;
+  --card: #F5F0E6;
+  --foreground: #2F2A25;
+  --muted-foreground: #6C655D;
+  --primary: #668561;
+  --primary-hover: #53704E;
+  --accent: #C48B59;
+  --accent-soft: #E8D5C0;
+  --border-hairline: rgba(47, 42, 37, 0.11);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 52% 40%, #FCF9F2 0%, #F6F1E6 56%, #E8ECE4 100%);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial), Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft pastel paper surface (no heavy backdrop-blur over WebGL for smooth FPS) */
+.pastel-surface {
+  background: rgba(252, 249, 242, 0.94);
+  border: 1px solid rgba(47, 42, 37, 0.10);
+  box-shadow: 0 12px 32px rgba(47, 42, 37, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.pastel-panel {
+  background: #FCF9F2;
+  border: 1px solid rgba(47, 42, 37, 0.11);
+  box-shadow: 0 24px 64px rgba(47, 42, 37, 0.14);
+}
+
+/* Custom warm pastel scrollbars */
+.pastel-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pastel-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pastel-scroll::-webkit-scrollbar-thumb {
+  background: rgba(102, 133, 97, 0.30);
+  border-radius: 999px;
+}
+
+.pastel-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(102, 133, 97, 0.50);
+}
+
+/* Subtle dot paper texture overlay */
+.paper-grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.025;
+  background-image: radial-gradient(#2F2A25 0.75px, transparent 0.75px);
+  background-size: 18px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
