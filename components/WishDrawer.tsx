@@ -475,8 +475,8 @@ export function WishDrawer({
 
             {/* Footer */}
             <div className="border-t border-[#2F2A25]/10 bg-[#F5F0E6]/80 px-6 py-3 text-center text-[11.5px] text-[#6C655D]">
-              Setiap ucapan langsung menempatkan kado 3D nyata di panggung secara
-              real-time.
+              Hingga 20 kado 3D terbaru tampil di sekitar kue, dan seluruh
+              ucapan tetap tersimpan lengkap di dinding ini.
             </div>
           </motion.aside>
         </motion.div>

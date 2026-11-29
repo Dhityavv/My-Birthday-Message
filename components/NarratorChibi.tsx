@@ -168,7 +168,7 @@ export function NarratorChibi({
   }, []);
 
   return (
-    <div className="fixed bottom-20 left-3 sm:bottom-6 sm:left-5 z-20 flex flex-col items-start pointer-events-none max-w-[260px] sm:max-w-[295px]">
+    <div className="fixed bottom-24 left-3 sm:bottom-6 sm:left-5 z-20 flex flex-col items-start pointer-events-none max-w-[232px] sm:max-w-[295px]">
       {/* Speech Bubble */}
       <AnimatePresence mode="wait">
         {bubbleOpen && (
@@ -178,38 +178,38 @@ export function NarratorChibi({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.96 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto relative mb-2.5 rounded-2xl pastel-surface px-4 py-3 text-[#2F2A25]"
+            className="pointer-events-auto relative mb-2 rounded-2xl pastel-surface px-3.5 py-2.5 sm:px-4 sm:py-3 text-[#2F2A25]"
           >
             <button
               type="button"
               onClick={() => setBubbleOpen(false)}
               aria-label="Sembunyikan balon bicara narator"
-              className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full text-[#6C655D] hover:bg-[#2F2A25]/5 hover:text-[#2F2A25] transition-colors"
+              className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-[#6C655D] hover:bg-[#2F2A25]/5 hover:text-[#2F2A25] transition-colors"
             >
               <X className="h-3.5 w-3.5" />
             </button>
 
-            <div className="pr-5 text-[12.5px] sm:text-[13px] leading-relaxed text-[#2F2A25]">
+            <div className="pr-5 text-[11.5px] sm:text-[13px] leading-relaxed text-[#2F2A25]">
               {speech}
             </div>
 
-            <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#2F2A25]/8 pt-2">
+            <div className="mt-1.5 sm:mt-2 flex items-center justify-between gap-2 border-t border-[#2F2A25]/8 pt-1.5 sm:pt-2">
               <button
                 type="button"
                 onClick={onOpenWriteWish}
-                className="text-[11.5px] font-semibold text-[#53704E] hover:text-[#3A5236] transition-colors whitespace-nowrap"
+                className="text-[11px] sm:text-[11.5px] font-semibold text-[#53704E] hover:text-[#3A5236] transition-colors whitespace-nowrap"
               >
-                Tulis ucapan sekarang →
+                Tulis ucapan →
               </button>
-              <span className="text-[10.5px] text-[#8A8279] whitespace-nowrap">
-                Klik aku untuk pat-pat
+              <span className="text-[10px] sm:text-[10.5px] text-[#8A8279] whitespace-nowrap">
+                Klik untuk pat-pat
               </span>
             </div>
 
             {/* Bubble tail */}
             <div
               aria-hidden="true"
-              className="absolute -bottom-1.5 left-9 h-3 w-3 rotate-45 border-b border-r border-[#2F2A25]/10 bg-[#FCF9F2]"
+              className="absolute -bottom-1.5 left-8 h-3 w-3 rotate-45 border-b border-r border-[#2F2A25]/10 bg-[#FCF9F2]"
             />
           </motion.div>
         )}
@@ -257,7 +257,7 @@ export function NarratorChibi({
           whileTap={{ scale: 0.94 }}
           title="Klik untuk pat-pat narator"
           aria-label="Karakter narator chibi — klik untuk mengelus kepala (pat-pat)"
-          className="group relative h-[88px] w-[88px] sm:h-[104px] sm:w-[104px] overflow-hidden rounded-[28px] border border-[#2F2A25]/12 bg-white shadow-[0_12px_28px_rgba(47,42,37,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#668561]"
+          className="group relative h-[72px] w-[72px] sm:h-[100px] sm:w-[100px] overflow-hidden rounded-[22px] sm:rounded-[28px] border border-[#2F2A25]/12 bg-white shadow-[0_10px_24px_rgba(47,42,37,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#668561]"
         >
           {mood === "sleepy" && (
             <Image

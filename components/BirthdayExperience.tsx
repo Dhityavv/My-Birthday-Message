@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
   ChevronUp,
   Flame,
   Gift,
-  Music,
   RotateCcw,
   Sparkles,
   Volume2,
@@ -23,7 +22,6 @@ import { WishDrawer } from "./WishDrawer";
 import { ThankYouModal } from "./ThankYouModal";
 import { GiftDetailModal } from "./GiftDetailModal";
 import { NotificationBanner } from "./NotificationBanner";
-import { OwnerDashboardModal } from "./OwnerDashboardModal";
 import {
   subscribeToPublicWishes,
   testFirestoreConnection,
@@ -42,9 +40,9 @@ export function BirthdayExperience() {
   const sceneRef = useRef<BirthdaySceneHandle | null>(null);
 
   // Real-time wishes from Firestore (always starts at 0, zero fictitious entries)
-  const [wishes, setWishes] = useState<BirthdayWish[]>([]);
+  const [rawWishes, setRawWishes] = useState<BirthdayWish[]>([]);
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
-  const [unreadCount, setUnreadCount] = useState(0);
 
   // Scene & audio UI states
   const [candlesLit, setCandlesLit] = useState(true);
@@ -52,27 +50,23 @@ export function BirthdayExperience() {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [dockCollapsed, setDockCollapsed] = useState(false);
 
-  // Modals & Drawers
+  // Guest Modals & Drawer (Owner dashboard lives exclusively at /dashboard)
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"all" | "write">("all");
   const [thankYouWish, setThankYouWish] = useState<BirthdayWish | null>(null);
   const [selectedGiftWish, setSelectedGiftWish] =
     useState<BirthdayWish | null>(null);
-  const [dashboardOpen, setDashboardOpen] = useState(false);
-  const [dashboardSection, setDashboardSection] = useState<
-    "stats" | "history" | "music"
-  >("stats");
 
   // Real-time notifications & narrator trigger
   const [latestIncomingWish, setLatestIncomingWish] =
     useState<BirthdayWish | null>(null);
   const [notifWish, setNotifWish] = useState<BirthdayWish | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [browserNotifEnabled, setBrowserNotifEnabled] = useState(false);
 
   const notifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ownSubmittedIdsRef = useRef<Set<string>>(new Set());
+  const hiddenSetRef = useRef<Set<string>>(new Set());
 
   const showQuickStatus = useCallback((msg: string) => {
     setStatusMessage(msg);
@@ -82,30 +76,55 @@ export function BirthdayExperience() {
     }, 3400);
   }, []);
 
-  // Load persisted custom music config from server on mount
-  useEffect(() => {
-    let active = true;
+  const syncServerMetadata = useCallback(() => {
     fetch("/api/music")
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg: MusicConfig | null) => {
-        if (!active) return;
-        if (
-          typeof window !== "undefined" &&
-          "Notification" in window &&
-          Notification.permission === "granted"
-        ) {
-          setBrowserNotifEnabled(true);
-        }
         if (cfg && cfg.title) {
           setMusicConfig(cfg);
           birthdayAudio.setConfig(cfg);
         }
       })
       .catch(() => {});
-    return () => {
-      active = false;
-    };
+
+    fetch("/api/wishes/hidden")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { ids?: string[] } | null) => {
+        if (Array.isArray(data?.ids)) {
+          setHiddenIds(data.ids);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  // Load persisted music config & moderation list on mount and when tab regains focus
+  useEffect(() => {
+    syncServerMetadata();
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        syncServerMetadata();
+      }
+    };
+    window.addEventListener("focus", syncServerMetadata);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+
+    return () => {
+      window.removeEventListener("focus", syncServerMetadata);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+    };
+  }, [syncServerMetadata]);
+
+  useEffect(() => {
+    hiddenSetRef.current = new Set(hiddenIds);
+  }, [hiddenIds]);
+
+  // Visible active wishes after filtering owner-deleted items
+  const wishes = useMemo(() => {
+    if (hiddenIds.length === 0) return rawWishes;
+    const set = new Set(hiddenIds);
+    return rawWishes.filter((w) => !set.has(w.id));
+  }, [rawWishes, hiddenIds]);
 
   // Subscribe to real-time Firestore wishes
   useEffect(() => {
@@ -113,12 +132,15 @@ export function BirthdayExperience() {
 
     const unsub = subscribeToPublicWishes(
       (allWishes, addedWishes, isFirstLoad) => {
-        setWishes(allWishes);
+        setRawWishes(allWishes);
 
         if (!isFirstLoad && addedWishes.length > 0) {
-          const newest = addedWishes[0];
+          const newest = addedWishes.find(
+            (w) => !hiddenSetRef.current.has(w.id)
+          );
+          if (!newest) return;
+
           setLatestIncomingWish(newest);
-          setUnreadCount((c) => c + addedWishes.length);
 
           // Avoid duplicate alert sound if current user just submitted it themselves
           const isSelf = ownSubmittedIdsRef.current.has(newest.id);
@@ -131,21 +153,6 @@ export function BirthdayExperience() {
           notifTimerRef.current = setTimeout(() => {
             setNotifWish(null);
           }, 6000);
-
-          if (
-            typeof window !== "undefined" &&
-            "Notification" in window &&
-            Notification.permission === "granted" &&
-            document.hidden
-          ) {
-            try {
-              new Notification("Kado Baru untuk Dhitya!", {
-                body: `${newest.senderName}: "${newest.message.slice(0, 90)}"`,
-              });
-            } catch {
-              // ignore browser notification failure
-            }
-          }
         }
       },
       () => {
@@ -168,39 +175,13 @@ export function BirthdayExperience() {
     }
   }, [drawerOpen]);
 
-  const handleRequestBrowserNotif = useCallback(async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) {
-      showQuickStatus("Browser ini belum mendukung notifikasi desktop.");
-      return;
-    }
-    try {
-      const result = await Notification.requestPermission();
-      const granted = result === "granted";
-      setBrowserNotifEnabled(granted);
-      showQuickStatus(
-        granted
-          ? "Notifikasi kado masuk diaktifkan!"
-          : "Izin notifikasi browser belum diaktifkan."
-      );
-    } catch {
-      showQuickStatus("Tidak dapat meminta izin notifikasi di jendela ini.");
-    }
-  }, [showQuickStatus]);
-
   const handleToggleMusic = useCallback(async () => {
     const nowPlaying = await birthdayAudio.toggle();
     setMusicPlaying(nowPlaying);
     showQuickStatus(
-      nowPlaying
-        ? `Memutar: ${musicConfig.title}`
-        : "Musik ulang tahun dijeda."
+      nowPlaying ? `Memutar: ${musicConfig.title}` : "Musik ulang tahun dijeda."
     );
   }, [musicConfig.title, showQuickStatus]);
-
-  const handleMusicUpdated = useCallback((cfg: MusicConfig) => {
-    setMusicConfig(cfg);
-    birthdayAudio.setConfig(cfg);
-  }, []);
 
   const handleCandlesChange = useCallback(
     (lit: boolean) => {
@@ -235,12 +216,6 @@ export function BirthdayExperience() {
     setDrawerOpen(true);
   }, []);
 
-  const openDashboard = useCallback((section: "stats" | "history" | "music") => {
-    setUnreadCount(0);
-    setDashboardSection(section);
-    setDashboardOpen(true);
-  }, []);
-
   const handleFocusGift = useCallback((wish: BirthdayWish) => {
     sceneRef.current?.focusGift(wish.id);
     setSelectedGiftWish(wish);
@@ -258,7 +233,7 @@ export function BirthdayExperience() {
         onBalloonPop={() => showQuickStatus("Pop! Konfeti pastel berjatuhan.")}
       />
 
-      {/* Top Navigation Bar (Strict 3-Zone Contract: Wordmark — Links — 1 Primary CTA) */}
+      {/* Top Navigation Bar (Guest-Only: Wordmark — Ucapan — 1 Primary CTA) */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-20 px-4 py-3.5 sm:px-7 sm:py-4">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: Single-line Editorial Wordmark */}
@@ -270,7 +245,7 @@ export function BirthdayExperience() {
             Dhitya · Chapter 18
           </button>
 
-          {/* Zone 2: Clean Typography Nav Links */}
+          {/* Zone 2: Clean Guest Typography Link */}
           <nav
             aria-label="Navigasi utama"
             className="pointer-events-auto hidden md:flex items-center gap-7 text-sm font-medium text-[#57514A]"
@@ -280,21 +255,7 @@ export function BirthdayExperience() {
               onClick={() => openDrawer("all")}
               className="hover:text-[#2F2A25] transition-colors whitespace-nowrap shrink-0"
             >
-              Ucapan ({wishes.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => openDashboard("stats")}
-              className="hover:text-[#2F2A25] transition-colors whitespace-nowrap shrink-0"
-            >
-              Dashboard{unreadCount > 0 ? ` (${unreadCount} baru)` : ""}
-            </button>
-            <button
-              type="button"
-              onClick={() => openDashboard("music")}
-              className="hover:text-[#2F2A25] transition-colors whitespace-nowrap shrink-0"
-            >
-              Studio Lagu
+              Dinding Ucapan ({wishes.length})
             </button>
           </nav>
 
@@ -312,43 +273,29 @@ export function BirthdayExperience() {
         </div>
       </header>
 
-      {/* Editorial Hero Masthead (Quiet, Unboxed Metadata — Zero Viewport Obstruction) */}
+      {/* Editorial Hero Masthead (Compact on Mobile so Cake & Balloons Stay Unobstructed) */}
       <section
         aria-label="Tajuk Perayaan Ulang Tahun"
-        className="pointer-events-none fixed left-4 top-16 sm:left-7 sm:top-20 z-10 max-w-xs sm:max-w-sm"
+        className="pointer-events-none fixed left-4 top-14 sm:left-7 sm:top-20 z-10 max-w-[230px] sm:max-w-sm"
       >
-        <p className="text-xs font-medium text-[#6C655D]">
+        <p className="text-[11px] sm:text-xs font-medium text-[#6C655D]">
           30 November · Edisi ke-18 ·{" "}
           <span className="font-mono-tabular text-[#53704E]">
-            {wishes.length} kado terkumpul
+            {wishes.length} kado
           </span>
         </p>
-        <h1 className="font-editorial mt-1 text-3xl sm:text-5xl font-semibold leading-[0.98] tracking-[-0.02em] text-[#2F2A25] [text-wrap:balance]">
+        <h1 className="font-editorial mt-0.5 sm:mt-1 text-2xl sm:text-5xl font-semibold leading-[1.0] tracking-[-0.02em] text-[#2F2A25] [text-wrap:balance]">
           Selamat Ulang Tahun,{" "}
           <span className="italic text-[#A8723E]">Dhitya</span>
         </h1>
-        {/* Compact mobile links since nav links hide on small viewports */}
-        <div className="pointer-events-auto mt-2.5 flex items-center gap-4 text-xs font-semibold text-[#53704E] md:hidden">
+        {/* Compact mobile link to guestbook */}
+        <div className="pointer-events-auto mt-1.5 flex items-center gap-4 text-xs font-semibold text-[#53704E] md:hidden">
           <button
             type="button"
             onClick={() => openDrawer("all")}
             className="underline-offset-4 hover:underline whitespace-nowrap"
           >
-            Ucapan ({wishes.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => openDashboard("stats")}
-            className="underline-offset-4 hover:underline whitespace-nowrap"
-          >
-            Dashboard{unreadCount > 0 ? ` (${unreadCount})` : ""}
-          </button>
-          <button
-            type="button"
-            onClick={() => openDashboard("music")}
-            className="underline-offset-4 hover:underline whitespace-nowrap"
-          >
-            Lagu
+            Lihat Ucapan ({wishes.length})
           </button>
         </div>
       </section>
@@ -364,7 +311,7 @@ export function BirthdayExperience() {
         onDismiss={() => setNotifWish(null)}
       />
 
-      {/* Cute Interactive Chibi Narrator Character (Replaces old hint pill!) */}
+      {/* Cute Interactive Chibi Narrator Character */}
       {!dockCollapsed && (
         <NarratorChibi
           giftCount={wishes.length}
@@ -373,12 +320,14 @@ export function BirthdayExperience() {
         />
       )}
 
-      {/* Collapsible Unified Bottom Control Dock */}
+      {/* Collapsible Unified Bottom Control Dock (Guest Controls Only) */}
       <div className="pointer-events-none fixed inset-x-0 bottom-3 sm:bottom-5 z-20 flex flex-col items-center px-3">
         <button
           type="button"
           onClick={() => setDockCollapsed((v) => !v)}
-          aria-label={dockCollapsed ? "Tampilkan kontrol" : "Sembunyikan kontrol"}
+          aria-label={
+            dockCollapsed ? "Tampilkan kontrol" : "Sembunyikan kontrol"
+          }
           className="pastel-surface pointer-events-auto mb-1.5 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium text-[#6C655D] hover:text-[#2F2A25] transition-colors"
         >
           {dockCollapsed ? (
@@ -445,19 +394,9 @@ export function BirthdayExperience() {
                 ) : (
                   <VolumeX className="h-3.5 w-3.5 text-[#6C655D]" />
                 )}
-                <span className="max-w-[120px] truncate">
+                <span className="max-w-[115px] truncate">
                   {musicPlaying ? musicConfig.title : "Putar Lagu"}
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openDashboard("music")}
-                title="Ganti lagu ulang tahun di Studio Lagu"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-[#57514A] hover:bg-[#2F2A25]/6 hover:text-[#2F2A25] transition-colors whitespace-nowrap shrink-0"
-              >
-                <Music className="h-3.5 w-3.5" />
-                <span>Ganti Lagu</span>
               </button>
 
               <button
@@ -500,20 +439,6 @@ export function BirthdayExperience() {
         liked={selectedGiftWish ? likedIds.has(selectedGiftWish.id) : false}
         onMarkLiked={handleMarkLiked}
         onClose={() => setSelectedGiftWish(null)}
-      />
-
-      {/* PIN-Protected Owner Dashboard (Stats, History, Music Studio) */}
-      <OwnerDashboardModal
-        open={dashboardOpen}
-        activeTab={dashboardSection}
-        onTabChange={setDashboardSection}
-        wishes={wishes}
-        musicConfig={musicConfig}
-        browserNotifEnabled={browserNotifEnabled}
-        onRequestBrowserNotif={handleRequestBrowserNotif}
-        onMusicUpdated={handleMusicUpdated}
-        onFocusGift={handleFocusGift}
-        onClose={() => setDashboardOpen(false)}
       />
     </main>
   );

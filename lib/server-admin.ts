@@ -7,6 +7,7 @@ const DATA_ROOT = path.resolve(process.cwd(), "data");
 const PIN_FILE = path.join(DATA_ROOT, "admin-pin.json");
 const MUSIC_DIR = path.join(DATA_ROOT, "music");
 const MUSIC_CONFIG_FILE = path.join(DATA_ROOT, "music-config.json");
+const HIDDEN_WISHES_FILE = path.join(DATA_ROOT, "hidden-wishes.json");
 
 // Ephemeral in-memory signing secret (never hardcoded or exposed)
 const globalForSecret = globalThis as unknown as {
@@ -57,7 +58,10 @@ export function getPinMode(): "env" | "claimed" | "needs_setup" {
 
 export function claimInitialPin(pin: string): { ok: boolean; error?: string } {
   if (getPinMode() !== "needs_setup") {
-    return { ok: false, error: "PIN pemilik sudah diatur sebelumnya." };
+    return {
+      ok: false,
+      error: "PIN pemilik sudah terkunci dan tidak dapat dibuat ulang.",
+    };
   }
   const clean = pin.trim();
   if (clean.length < 4 || clean.length > 16) {
@@ -71,8 +75,19 @@ export function claimInitialPin(pin: string): { ok: boolean; error?: string } {
     hashHex,
     createdAt: new Date().toISOString(),
   };
-  fs.writeFileSync(PIN_FILE, JSON.stringify(record, null, 2), { mode: 0o600 });
-  return { ok: true };
+  try {
+    // Atomic exclusive create (wx) prevents any race or overwrite
+    fs.writeFileSync(PIN_FILE, JSON.stringify(record, null, 2), {
+      mode: 0o600,
+      flag: "wx",
+    });
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: "PIN pemilik sudah diatur sebelumnya dan terkunci permanen.",
+    };
+  }
 }
 
 export function verifyOwnerPin(pin: string): boolean {
@@ -173,10 +188,12 @@ export function validateExternalAudioUrl(rawUrl: string): {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      return { valid: false, error: "Gunakan tautan https:// atau http:// yang valid." };
+      return {
+        valid: false,
+        error: "Gunakan tautan https:// atau http:// yang valid.",
+      };
     }
     const host = parsed.hostname.toLowerCase();
-    // Block loopback and private IP ranges
     if (
       host === "localhost" ||
       host === "127.0.0.1" ||
@@ -187,7 +204,10 @@ export function validateExternalAudioUrl(rawUrl: string): {
       host.startsWith("169.254.") ||
       /^172\.(1[6-9]|2\d|3[01])\./.test(host)
     ) {
-      return { valid: false, error: "Tautan lokal atau privat tidak diizinkan." };
+      return {
+        valid: false,
+        error: "Tautan lokal atau privat tidak diizinkan.",
+      };
     }
     return { valid: true, url: parsed.toString() };
   } catch {
@@ -209,12 +229,10 @@ export function saveUploadedAudioFile(
     .toString("hex")}${safeExt}`;
   const target = path.resolve(MUSIC_DIR, fileName);
 
-  // Strict directory confinement check
   if (!target.startsWith(MUSIC_DIR + path.sep)) {
     throw new Error("Invalid file destination");
   }
 
-  // Clean up previous uploaded tracks to save disk space
   try {
     const existingFiles = fs.readdirSync(MUSIC_DIR);
     for (const f of existingFiles) {
@@ -243,4 +261,44 @@ export function resolveUploadedAudioPath(fileName: string): string | null {
     return null;
   }
   return resolved;
+}
+
+const SAFE_WISH_ID_RE = /^[a-zA-Z0-9_\-]{1,128}$/;
+
+export function readHiddenWishIds(): string[] {
+  try {
+    if (!fs.existsSync(HIDDEN_WISHES_FILE)) {
+      return [];
+    }
+    const raw = fs.readFileSync(HIDDEN_WISHES_FILE, "utf8");
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (id): id is string => typeof id === "string" && SAFE_WISH_ID_RE.test(id)
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function hideWishId(wishId: string): { ok: boolean; ids: string[] } {
+  if (!SAFE_WISH_ID_RE.test(wishId)) {
+    return { ok: false, ids: readHiddenWishIds() };
+  }
+  ensureDataDirs();
+  const current = new Set(readHiddenWishIds());
+  current.add(wishId);
+  const next = Array.from(current);
+  fs.writeFileSync(HIDDEN_WISHES_FILE, JSON.stringify(next, null, 2));
+  return { ok: true, ids: next };
+}
+
+export function restoreWishId(wishId: string): { ok: boolean; ids: string[] } {
+  if (!SAFE_WISH_ID_RE.test(wishId)) {
+    return { ok: false, ids: readHiddenWishIds() };
+  }
+  ensureDataDirs();
+  const next = readHiddenWishIds().filter((id) => id !== wishId);
+  fs.writeFileSync(HIDDEN_WISHES_FILE, JSON.stringify(next, null, 2));
+  return { ok: true, ids: next };
 }
