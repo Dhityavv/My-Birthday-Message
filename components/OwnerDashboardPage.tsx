@@ -580,7 +580,7 @@ export function OwnerDashboardPage() {
                   onClick={() => {
                     birthdayAudio.stop();
                     setMusicPlaying(false);
-                    setSessionToken(null);
+                    signOutOwner().catch(() => {});
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#2F2A25]/12 bg-white px-3.5 py-2 text-xs font-medium text-[#6C655D] hover:text-[#2F2A25] transition-colors whitespace-nowrap"
                 >
