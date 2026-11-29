@@ -446,6 +446,14 @@ export function WishDrawer({
                             <p className="mt-3 text-[13.5px] leading-relaxed text-[#3E3933] whitespace-pre-wrap break-words">
                               {w.message}
                             </p>
+                            {w.adminReply && (
+                              <div className="mt-2 rounded-xl border border-[#668561]/25 bg-[#EDF2EA]/60 px-3 py-2 text-[12px] text-[#3F593B]">
+                                <span className="font-semibold">Balasan Dhitya:</span>{" "}
+                                <span className="whitespace-pre-wrap break-words">
+                                  {w.adminReply}
+                                </span>
+                              </div>
+                            )}
 
                             <div className="mt-3 flex items-center justify-between border-t border-[#2F2A25]/8 pt-2.5 text-[11.5px] text-[#6C655D]">
                               <span className="flex items-center gap-1.5">
