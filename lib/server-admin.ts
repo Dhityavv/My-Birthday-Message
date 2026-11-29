@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { MusicConfig } from "./types";
+import firebaseConfig from "@/firebase-applet-config.json";
 
 interface StoredPinRecord {
   saltHex: string;
@@ -486,4 +487,46 @@ export function restoreWishId(wishId: string): { ok: boolean; ids: string[] } {
   const next = readHiddenWishIds().filter((id) => id !== wishId);
   writeHiddenWishIds(next);
   return { ok: true, ids: next };
+}
+
+export const OWNER_EMAIL = "dhityanurhadi3011@gmail.com";
+
+export async function verifyFirebaseIdToken(
+  idToken: string
+): Promise<{ email: string; emailVerified: boolean; uid: string } | null> {
+  if (!idToken) return null;
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseConfig.apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      users?: Array<{ email?: string; emailVerified?: boolean; localId?: string }>;
+    };
+    const u = data.users?.[0];
+    if (!u || !u.email) return null;
+    return {
+      email: u.email,
+      emailVerified: Boolean(u.emailVerified),
+      uid: u.localId || "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function isOwnerIdentity(info: {
+  email: string;
+  emailVerified: boolean;
+} | null): boolean {
+  return (
+    !!info &&
+    info.emailVerified === true &&
+    info.email.toLowerCase() === OWNER_EMAIL.toLowerCase()
+  );
 }

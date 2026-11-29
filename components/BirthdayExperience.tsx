@@ -41,7 +41,6 @@ export function BirthdayExperience() {
 
   // Real-time wishes from Firestore (always starts at 0, zero fictitious entries)
   const [rawWishes, setRawWishes] = useState<BirthdayWish[]>([]);
-  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
 
   // Scene & audio UI states
@@ -65,7 +64,6 @@ export function BirthdayExperience() {
   const notifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ownSubmittedIdsRef = useRef<Set<string>>(new Set());
-  const hiddenSetRef = useRef<Set<string>>(new Set());
 
   const showQuickStatus = useCallback((msg: string) => {
     setStatusMessage(msg);
@@ -82,15 +80,6 @@ export function BirthdayExperience() {
         if (cfg && cfg.title) {
           setMusicConfig(cfg);
           birthdayAudio.setConfig(cfg);
-        }
-      })
-      .catch(() => {});
-
-    fetch("/api/wishes/hidden")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { ids?: string[] } | null) => {
-        if (Array.isArray(data?.ids)) {
-          setHiddenIds(data.ids);
         }
       })
       .catch(() => {});
@@ -119,16 +108,8 @@ export function BirthdayExperience() {
     };
   }, [syncServerMetadata]);
 
-  useEffect(() => {
-    hiddenSetRef.current = new Set(hiddenIds);
-  }, [hiddenIds]);
-
-  // Visible active wishes after filtering owner-deleted items
-  const wishes = useMemo(() => {
-    if (hiddenIds.length === 0) return rawWishes;
-    const set = new Set(hiddenIds);
-    return rawWishes.filter((w) => !set.has(w.id));
-  }, [rawWishes, hiddenIds]);
+  // Visible active wishes (hidden ones already excluded by isPublic filter server-side)
+  const wishes = useMemo(() => rawWishes, [rawWishes]);
 
   // Always derive the currently inspected gift from live wishes so likes update instantly
   const selectedGiftWish = useMemo(() => {
@@ -145,9 +126,7 @@ export function BirthdayExperience() {
         setRawWishes(allWishes);
 
         if (!isFirstLoad && addedWishes.length > 0) {
-          const newest = addedWishes.find(
-            (w) => !hiddenSetRef.current.has(w.id)
-          );
+          const newest = addedWishes[0];
           if (!newest) return;
 
           setLatestIncomingWish(newest);

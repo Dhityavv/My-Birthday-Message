@@ -38,9 +38,10 @@ import {
   auth,
   deleteWishAsAdmin,
   replyToWish,
+  setWishVisibility,
   signInOwnerWithGoogle,
   signOutOwner,
-  subscribeToPublicWishes,
+  subscribeToAllWishes,
   testFirestoreConnection,
 } from "@/lib/firebase";
 import { birthdayAudio } from "@/lib/audio";
@@ -58,15 +59,8 @@ const DEFAULT_MUSIC: MusicConfig = {
 type DashboardTab = "stats" | "history" | "music";
 
 export function OwnerDashboardPage() {
-  // Server-verified PIN auth state (token kept strictly in React memory)
-  const [pinMode, setPinMode] = useState<
-    "loading" | "env" | "claimed" | "needs_setup"
-  >("loading");
-  const [sessionToken, setSessionToken] = useState<string | null>(null);
-  const [pinInput, setPinInput] = useState("");
-  const [pinConfirm, setPinConfirm] = useState("");
-  const [pinError, setPinError] = useState("");
-  const [pinBusy, setPinBusy] = useState(false);
+  // Google-based owner auth (no PIN)
+  const [authReady, setAuthReady] = useState(false);
 
   // Dashboard navigation & modals
   const [activeTab, setActiveTab] = useState<DashboardTab>("stats");
@@ -74,7 +68,6 @@ export function OwnerDashboardPage() {
 
   // Real-time wishes & server moderation hidden IDs
   const [rawWishes, setRawWishes] = useState<BirthdayWish[]>([]);
-  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [liveToast, setLiveToast] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -90,9 +83,13 @@ export function OwnerDashboardPage() {
   const [showHiddenArchive, setShowHiddenArchive] = useState(false);
   const [historyNotice, setHistoryNotice] = useState<string | null>(null);
 
-  // Optional Firebase Google Owner Auth state (for permanent Firestore delete)
+  // Firebase Google Owner Auth state (primary auth)
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const isOwner =
+    !!firebaseUser &&
+    firebaseUser.email?.toLowerCase() === "dhityanurhadi3011@gmail.com" &&
+    firebaseUser.emailVerified === true;
 
   // Browser notification state
   const [browserNotifEnabled, setBrowserNotifEnabled] = useState(false);
@@ -117,53 +114,35 @@ export function OwnerDashboardPage() {
     }, 4500);
   }, []);
 
-  // Load auth status, hidden IDs, and music config on mount
+  // Load music config and listen to Firebase auth on mount
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([
-      fetch("/api/admin/auth").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/wishes/hidden").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/music").then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(
-        ([authData, hiddenData, musicData]: [
-          { mode?: "env" | "claimed" | "needs_setup" } | null,
-          { ids?: string[] } | null,
-          MusicConfig | null,
-        ]) => {
-          if (cancelled) return;
-
-          setPinMode(authData?.mode || "needs_setup");
-
-          if (Array.isArray(hiddenData?.ids)) {
-            setHiddenIds(hiddenData.ids);
+    fetch("/api/music")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((musicData: MusicConfig | null) => {
+        if (cancelled) return;
+        if (musicData && musicData.title) {
+          setMusicConfig(musicData);
+          setMusicTitle(musicData.title);
+          if (musicData.sourceType === "url" && musicData.audioUrl) {
+            setMusicUrlInput(musicData.audioUrl);
           }
-
-          if (musicData && musicData.title) {
-            setMusicConfig(musicData);
-            setMusicTitle(musicData.title);
-            if (musicData.sourceType === "url" && musicData.audioUrl) {
-              setMusicUrlInput(musicData.audioUrl);
-            }
-            birthdayAudio.setConfig(musicData);
-          }
-
-          if (
-            typeof window !== "undefined" &&
-            "Notification" in window &&
-            Notification.permission === "granted"
-          ) {
-            setBrowserNotifEnabled(true);
-          }
+          birthdayAudio.setConfig(musicData);
         }
-      )
-      .catch(() => {
-        if (!cancelled) setPinMode("needs_setup");
-      });
+        if (
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted"
+        ) {
+          setBrowserNotifEnabled(true);
+        }
+      })
+      .catch(() => {});
 
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       setFirebaseUser(u);
+      setAuthReady(true);
     });
 
     return () => {
@@ -174,108 +153,27 @@ export function OwnerDashboardPage() {
     };
   }, []);
 
-  // Subscribe to real-time Firestore wishes once unlocked
+  // Subscribe to real-time Firestore wishes once owner is signed in
   useEffect(() => {
-    if (!sessionToken) return;
+    if (!isOwner) return;
     testFirestoreConnection();
 
-    const unsub = subscribeToPublicWishes((allWishes, added, isFirstLoad) => {
+    const unsub = subscribeToAllWishes((allWishes) => {
       setRawWishes(allWishes);
-      if (!isFirstLoad && added.length > 0) {
-        const newest = added[0];
-        birthdayAudio.sfxGiftArrived();
-        showToast(
-          `Kado baru masuk dari ${newest.senderName}: "${newest.message.slice(0, 60)}"`
-        );
-        if (
-          typeof window !== "undefined" &&
-          "Notification" in window &&
-          Notification.permission === "granted" &&
-          document.hidden
-        ) {
-          try {
-            new Notification("Kado Baru untuk Dhitya!", {
-              body: `${newest.senderName}: "${newest.message.slice(0, 90)}"`,
-            });
-          } catch {
-            // ignore browser notification failure
-          }
-        }
-      }
     });
 
     return () => unsub();
-  }, [sessionToken, showToast]);
-
-  const hiddenSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+  }, [isOwner]);
 
   const activeWishes = useMemo(
-    () => rawWishes.filter((w) => !hiddenSet.has(w.id)),
-    [rawWishes, hiddenSet]
+    () => rawWishes.filter((w) => w.isPublic !== false),
+    [rawWishes]
   );
 
   const hiddenWishes = useMemo(
-    () => rawWishes.filter((w) => hiddenSet.has(w.id)),
-    [rawWishes, hiddenSet]
+    () => rawWishes.filter((w) => w.isPublic === false),
+    [rawWishes]
   );
-
-  async function handlePinSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setPinError("");
-
-    if (pinMode === "needs_setup") {
-      if (pinInput.trim().length < 4) {
-        setPinError("Buat PIN minimal 4 karakter atau angka ya.");
-        return;
-      }
-      if (pinInput.trim() !== pinConfirm.trim()) {
-        setPinError("Konfirmasi PIN belum sama.");
-        return;
-      }
-    } else if (!pinInput.trim()) {
-      setPinError("Masukkan kode PIN pemilik terlebih dahulu.");
-      return;
-    }
-
-    setPinBusy(true);
-    try {
-      const res = await fetch("/api/admin/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: pinMode === "needs_setup" ? "setup" : "login",
-          pin: pinInput.trim(),
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        token?: string;
-        mode?: "env" | "claimed" | "needs_setup";
-        error?: string;
-      };
-      if (!res.ok || !data.token) {
-        setPinError(data.error || "Kode PIN tidak sesuai.");
-        if (res.status === 400 && pinMode === "needs_setup") {
-          // Refresh mode in case PIN was already claimed
-          fetch("/api/admin/auth")
-            .then((r) => (r.ok ? r.json() : null))
-            .then((status: { mode?: "env" | "claimed" | "needs_setup" } | null) => {
-              if (status?.mode) setPinMode(status.mode);
-            })
-            .catch(() => {});
-        }
-        return;
-      }
-      setSessionToken(data.token);
-      if (data.mode) setPinMode(data.mode);
-      setPinInput("");
-      setPinConfirm("");
-    } catch {
-      setPinError("Gagal menghubungi server. Coba lagi sebentar ya.");
-    } finally {
-      setPinBusy(false);
-    }
-  }
 
   async function handleRequestBrowserNotif() {
     if (typeof window === "undefined" || !("Notification" in window)) {
@@ -454,26 +352,11 @@ export function OwnerDashboardPage() {
   }
 
   async function handleRestoreWish(wish: BirthdayWish) {
-    if (!sessionToken) return;
+    if (!isOwner) return;
     setRestoringId(wish.id);
     setHistoryNotice(null);
     try {
-      const res = await fetch("/api/wishes/hidden", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${sessionToken}`,
-        },
-        body: JSON.stringify({ action: "restore", wishId: wish.id }),
-      });
-      const data = (await res.json()) as { ids?: string[]; error?: string };
-      if (!res.ok) {
-        setHistoryNotice(data.error || "Gagal memulihkan kado.");
-        return;
-      }
-      if (Array.isArray(data.ids)) {
-        setHiddenIds(data.ids);
-      }
+      await setWishVisibility(wish.id, true);
       setHistoryNotice(
         `Kado dari ${wish.senderName} dikembalikan ke panggung utama.`
       );
@@ -647,7 +530,7 @@ export function OwnerDashboardPage() {
     }
   }
 
-  const isUnlocked = Boolean(sessionToken);
+  const isUnlocked = isOwner;
 
   return (
     <div className="pastel-scroll h-screen w-screen overflow-y-auto bg-[#FAF7F0] text-[#2F2A25]">
@@ -723,7 +606,7 @@ export function OwnerDashboardPage() {
         </div>
       )}
 
-      {/* Main Content: PIN Gate vs Unlocked Owner Workspace */}
+      {/* Main Content: Google Login Gate vs Unlocked Owner Workspace */}
       {!isUnlocked ? (
         <main className="mx-auto flex min-h-[calc(100vh-76px)] max-w-md flex-col items-center justify-center px-5 py-10">
           <motion.div
@@ -736,116 +619,47 @@ export function OwnerDashboardPage() {
               <KeyRound className="h-6 w-6" />
             </div>
 
-            {pinMode === "loading" ? (
-              <p className="mt-4 text-center text-sm text-[#6C655D]">
-                Memeriksa status kunci pemilik...
+            <h2 className="font-editorial mt-4 text-center text-2xl sm:text-3xl font-semibold text-[#2F2A25]">
+              Masuk dengan Akun Google Pemilik
+            </h2>
+            <p className="mt-2 text-center text-xs leading-relaxed text-[#6C655D]">
+              Dashboard ini hanya bisa dibuka dengan akun Google
+              <strong className="font-semibold text-[#2F2A25]">
+                {" "}dhityanurhadi3011@gmail.com
+              </strong>{" "}
+              (terverifikasi). Tidak perlu PIN lagi.
+            </p>
+
+            {authReady && !firebaseUser && (
+              <button
+                type="button"
+                onClick={async () => {
+                  setAuthBusy(true);
+                  try {
+                    await signInOwnerWithGoogle();
+                  } catch {
+                    setHistoryNotice("Login Google dibatalkan atau gagal.");
+                  } finally {
+                    setAuthBusy(false);
+                  }
+                }}
+                disabled={authBusy}
+                className="mt-6 w-full rounded-full bg-[#668561] py-3 text-xs font-semibold text-[#FCF9F2] hover:bg-[#53704E] disabled:opacity-60 transition-colors"
+              >
+                {authBusy ? "Menghubungkan..." : "Login dengan Google"}
+              </button>
+            )}
+
+            {firebaseUser && !isOwner && (
+              <p className="mt-4 text-center text-xs font-medium text-[#B24B3F]">
+                Akun {firebaseUser.email} bukan akun pemilik yang terverifikasi.
               </p>
-            ) : pinMode === "needs_setup" ? (
-              <>
-                <h2 className="font-editorial mt-4 text-center text-2xl sm:text-3xl font-semibold text-[#2F2A25]">
-                  Buat PIN Pemilik (Sekali Saja)
-                </h2>
-                <p className="mt-2 text-center text-xs leading-relaxed text-[#6C655D]">
-                  Atur PIN rahasia khusus Dhitya (4–16 angka/huruf). Setelah
-                  disimpan, pembuatan PIN akan{" "}
-                  <strong className="font-semibold text-[#2F2A25]">
-                    terkunci permanen
-                  </strong>{" "}
-                  sehingga tidak bisa dibuat ulang oleh orang lain.
-                </p>
+            )}
 
-                <form onSubmit={handlePinSubmit} className="mt-6 space-y-3.5">
-                  <div>
-                    <label
-                      htmlFor="setup-pin"
-                      className="mb-1.5 block text-xs font-semibold text-[#4E4840]"
-                    >
-                      PIN Rahasia Baru
-                    </label>
-                    <input
-                      id="setup-pin"
-                      type="password"
-                      autoComplete="new-password"
-                      maxLength={16}
-                      value={pinInput}
-                      onChange={(e) => setPinInput(e.target.value)}
-                      placeholder="Contoh: 301118"
-                      className="font-mono-tabular w-full rounded-xl border border-[#2F2A25]/15 bg-[#FAF7F0] px-3.5 py-2.5 text-center text-base tracking-widest text-[#2F2A25] focus:border-[#668561] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="setup-pin-confirm"
-                      className="mb-1.5 block text-xs font-semibold text-[#4E4840]"
-                    >
-                      Ulangi PIN Rahasia
-                    </label>
-                    <input
-                      id="setup-pin-confirm"
-                      type="password"
-                      autoComplete="new-password"
-                      maxLength={16}
-                      value={pinConfirm}
-                      onChange={(e) => setPinConfirm(e.target.value)}
-                      placeholder="Ketik ulang PIN"
-                      className="font-mono-tabular w-full rounded-xl border border-[#2F2A25]/15 bg-[#FAF7F0] px-3.5 py-2.5 text-center text-base tracking-widest text-[#2F2A25] focus:border-[#668561] focus:outline-none"
-                    />
-                  </div>
-
-                  {pinError && (
-                    <p className="text-center text-xs font-medium text-[#B24B3F]">
-                      {pinError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={pinBusy}
-                    className="w-full rounded-full bg-[#668561] py-3 text-xs font-semibold text-[#FCF9F2] hover:bg-[#53704E] disabled:opacity-60 transition-colors"
-                  >
-                    {pinBusy
-                      ? "Mengunci PIN & Masuk..."
-                      : "Simpan, Kunci PIN & Masuk"}
-                  </button>
-                </form>
-              </>
-            ) : (
-              <>
-                <h2 className="font-editorial mt-4 text-center text-2xl sm:text-3xl font-semibold text-[#2F2A25]">
-                  Masuk ke Ruang Pemilik
-                </h2>
-                <p className="mt-2 text-center text-xs leading-relaxed text-[#6C655D]">
-                  PIN pemilik sudah terkunci permanen. Masukkan PIN rahasia
-                  Dhitya untuk mengelola kado, statistik, dan lagu ulang tahun.
-                </p>
-
-                <form onSubmit={handlePinSubmit} className="mt-6 space-y-3.5">
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    maxLength={16}
-                    value={pinInput}
-                    onChange={(e) => setPinInput(e.target.value)}
-                    placeholder="••••••"
-                    aria-label="Kode PIN Pemilik"
-                    className="font-mono-tabular w-full rounded-xl border border-[#2F2A25]/15 bg-[#FAF7F0] px-3.5 py-3 text-center text-lg tracking-[0.35em] text-[#2F2A25] focus:border-[#668561] focus:outline-none"
-                  />
-
-                  {pinError && (
-                    <p className="text-center text-xs font-medium text-[#B24B3F]">
-                      {pinError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={pinBusy}
-                    className="w-full rounded-full bg-[#668561] py-3 text-xs font-semibold text-[#FCF9F2] hover:bg-[#53704E] disabled:opacity-60 transition-colors"
-                  >
-                    {pinBusy ? "Memeriksa PIN..." : "Buka Dashboard"}
-                  </button>
-                </form>
-              </>
+            {historyNotice && (
+              <p className="mt-4 text-center text-xs font-medium text-[#B24B3F]">
+                {historyNotice}
+              </p>
             )}
           </motion.div>
         </main>

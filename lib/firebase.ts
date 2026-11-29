@@ -121,6 +121,56 @@ function generateSafeWishId(): string {
   return `wish_${ts}_${rand}`;
 }
 
+export function subscribeToAllWishes(
+  onData: (wishes: BirthdayWish[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const wishesRef = collection(db, "wishes");
+  return onSnapshot(
+    wishesRef,
+    (snapshot) => {
+      const items: BirthdayWish[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const createdAtTs = d.createdAt as Timestamp | null | undefined;
+        const createdAtMs =
+          createdAtTs && typeof createdAtTs.toMillis === "function"
+            ? createdAtTs.toMillis()
+            : Date.now();
+        return {
+          id: docSnap.id,
+          senderName: String(d.senderName ?? "Teman Dhitya"),
+          relation: String(d.relation ?? ""),
+          message: String(d.message ?? ""),
+          emoji: String(d.emoji ?? "🎁"),
+          giftModelIndex:
+            typeof d.giftModelIndex === "number" &&
+            d.giftModelIndex >= 0 &&
+            d.giftModelIndex <= 9
+              ? Math.floor(d.giftModelIndex)
+              : 0,
+          likes: typeof d.likes === "number" ? d.likes : 0,
+          isPublic: Boolean(d.isPublic),
+          createdAtMs,
+          adminReply: typeof d.adminReply === "string" ? d.adminReply : null,
+          repliedAtMs:
+            d.repliedAt && typeof d.repliedAt.toMillis === "function"
+              ? d.repliedAt.toMillis()
+              : null,
+        };
+      });
+      items.sort((a, b) => b.createdAtMs - a.createdAtMs);
+      onData(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, "wishes");
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) onError(wrapped);
+      }
+    }
+  );
+}
+
 export function subscribeToPublicWishes(
   onData: (wishes: BirthdayWish[], addedWishes: BirthdayWish[], isFirstLoad: boolean) => void,
   onError?: (err: Error) => void

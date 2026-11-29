@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   ALLOWED_AUDIO_EXTS,
   DEFAULT_MUSIC_CONFIG,
+  isOwnerIdentity,
   readMusicConfig,
   saveUploadedAudioFile,
   validateExternalAudioUrl,
-  verifyAdminSessionToken,
+  verifyFirebaseIdToken,
   writeMusicConfig,
 } from "@/lib/server-admin";
 import path from "node:path";
@@ -33,9 +34,14 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  if (!verifyAdminSessionToken(req.headers.get("authorization"))) {
+  const authHeader = req.headers.get("authorization");
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  const identity = await verifyFirebaseIdToken(token);
+  if (!isOwnerIdentity(identity)) {
     return NextResponse.json(
-      { error: "Akses ditolak. Silakan masukkan PIN pemilik terlebih dahulu." },
+      { error: "Akses ditolak. Silakan login dengan akun Google pemilik." },
       { status: 401 }
     );
   }
