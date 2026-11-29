@@ -54,8 +54,12 @@ service cloud.firestore {
         'giftModelIndex',
         'likes',
         'isPublic',
-        'createdAt'
+        'createdAt',
+        'adminReply',
+        'repliedAt'
       ])
+      && (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 500))
+      && (!('repliedAt' in data) || data.repliedAt is timestamp)
       && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40
       && data.relation is string && data.relation.size() <= 30
       && data.message is string && data.message.size() >= 1 && data.message.size() <= 300

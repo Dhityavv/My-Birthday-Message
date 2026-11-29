@@ -100,6 +100,16 @@ export function GiftDetailModal({
               <p className="text-[15px] leading-relaxed text-[#2F2A25] whitespace-pre-wrap break-words">
                 {wish.message}
               </p>
+              {wish.adminReply && (
+                <div className="mt-4 rounded-xl border border-[#668561]/25 bg-[#EDF2EA]/60 px-4 py-3">
+                  <p className="text-[11px] font-semibold text-[#53704E]">
+                    Balasan dari Dhitya
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#2F2A25] whitespace-pre-wrap break-words">
+                    {wish.adminReply}
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="mt-5 flex items-center justify-between gap-3">

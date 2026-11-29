@@ -154,6 +154,11 @@ export function subscribeToPublicWishes(
           likes: typeof d.likes === "number" ? d.likes : 0,
           isPublic: Boolean(d.isPublic),
           createdAtMs,
+          adminReply: typeof d.adminReply === "string" ? d.adminReply : null,
+          repliedAtMs:
+            d.repliedAt && typeof d.repliedAt.toMillis === "function"
+              ? d.repliedAt.toMillis()
+              : null,
         };
       });
 
@@ -244,6 +249,33 @@ export async function incrementWishLike(wishId: string): Promise<void> {
     await updateDoc(doc(db, "wishes", wishId), {
       likes: increment(1),
     });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function replyToWish(
+  wishId: string,
+  replyText: string
+): Promise<void> {
+  const path = `wishes/${wishId}`;
+  try {
+    await updateDoc(doc(db, "wishes", wishId), {
+      adminReply: replyText.trim().slice(0, 500),
+      repliedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function setWishVisibility(
+  wishId: string,
+  isPublic: boolean
+): Promise<void> {
+  const path = `wishes/${wishId}`;
+  try {
+    await updateDoc(doc(db, "wishes", wishId), { isPublic });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

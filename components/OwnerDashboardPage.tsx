@@ -37,6 +37,7 @@ import {
 import {
   auth,
   deleteWishAsAdmin,
+  replyToWish,
   signInOwnerWithGoogle,
   signOutOwner,
   subscribeToPublicWishes,
@@ -83,6 +84,9 @@ export function OwnerDashboardPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
   const [showHiddenArchive, setShowHiddenArchive] = useState(false);
   const [historyNotice, setHistoryNotice] = useState<string | null>(null);
 
@@ -413,40 +417,7 @@ export function OwnerDashboardPage() {
     setHistoryNotice(null);
 
     try {
-      // 1. Immediately hide via PIN-authenticated server endpoint (works with PIN alone!)
-      const res = await fetch("/api/wishes/hidden", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${sessionToken}`,
-        },
-        body: JSON.stringify({ action: "hide", wishId: wish.id }),
-      });
-
-      const data = (await res.json()) as {
-        ok?: boolean;
-        ids?: string[];
-        error?: string;
-      };
-
-      if (!res.ok) {
-        setHistoryNotice(
-          data.error || "Gagal menghapus kado. Coba masuk ulang dengan PIN."
-        );
-        return;
-      }
-
-      if (Array.isArray(data.ids)) {
-        setHiddenIds(data.ids);
-      } else {
-        setHiddenIds((prev) =>
-          prev.includes(wish.id) ? prev : [...prev, wish.id]
-        );
-      }
-
-      // 2. Attempt permanent deletion from Firestore.
-      //    If owner hasn't linked Google yet, try to sign in now so the wish is
-      //    truly removed (not just hidden) and won't reappear on refresh.
+      // Permanent deletion requires Firebase admin auth (Google sign-in verified).
       let activeFirebaseUser = firebaseUser;
       if (!activeFirebaseUser) {
         try {
@@ -457,35 +428,21 @@ export function OwnerDashboardPage() {
         }
       }
 
-      if (activeFirebaseUser) {
-        try {
-          await deleteWishAsAdmin(wish.id);
-          // Also remove from hidden list since it no longer exists
-          try {
-            const restoreRes = await fetch("/api/wishes/hidden", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${sessionToken}`,
-              },
-              body: JSON.stringify({ action: "restore", wishId: wish.id }),
-            });
-            const restoreData = (await restoreRes.json()) as { ids?: string[] };
-            if (Array.isArray(restoreData.ids)) setHiddenIds(restoreData.ids);
-          } catch {
-            // ignore cleanup failure
-          }
-          setHistoryNotice(
-            `Kado dari ${wish.senderName} telah dihapus PERMANEN dari panggung dan database cloud.`
-          );
-        } catch {
-          setHistoryNotice(
-            `Kado dari ${wish.senderName} disembunyikan dari panggung, tetapi gagal dihapus permanen. Periksa akun Google pemilik (harus ${"dhityanurhadi3011@gmail.com"} terverifikasi).`
-          );
-        }
-      } else {
+      if (!activeFirebaseUser) {
         setHistoryNotice(
-          `Kado dari ${wish.senderName} disembunyikan dari panggung utama (login Google dibatalkan, jadi belum dihapus permanen).`
+          "Hapus permanen membutuhkan login Google pemilik. Silakan izinkan popup login, lalu coba lagi."
+        );
+        return;
+      }
+
+      try {
+        await deleteWishAsAdmin(wish.id);
+        setHistoryNotice(
+          `Kado dari ${wish.senderName} telah dihapus PERMANEN dari panggung dan database cloud (tidak akan muncul lagi).`
+        );
+      } catch {
+        setHistoryNotice(
+          `Gagal menghapus permanen. Pastikan akun Google adalah ${"dhityanurhadi3011@gmail.com"} (terverifikasi).`
         );
       }
     } catch {
@@ -524,6 +481,43 @@ export function OwnerDashboardPage() {
       setHistoryNotice("Gagal memulihkan kado. Coba lagi sebentar ya.");
     } finally {
       setRestoringId(null);
+    }
+  }
+
+  async function handleReply(wish: BirthdayWish) {
+    const text = replyText.trim();
+    if (!text) {
+      setHistoryNotice("Tulis balasan terlebih dahulu.");
+      return;
+    }
+    setReplyBusy(true);
+    setHistoryNotice(null);
+    try {
+      let activeFirebaseUser = firebaseUser;
+      if (!activeFirebaseUser) {
+        try {
+          activeFirebaseUser = await signInOwnerWithGoogle();
+          setFirebaseUser(activeFirebaseUser);
+        } catch {
+          activeFirebaseUser = null;
+        }
+      }
+      if (!activeFirebaseUser) {
+        setHistoryNotice(
+          "Balas pesan membutuhkan login Google pemilik. Izinkan popup, lalu coba lagi."
+        );
+        return;
+      }
+      await replyToWish(wish.id, text);
+      setReplyText("");
+      setReplyingId(null);
+      setHistoryNotice(
+        `Balasan untuk ${wish.senderName} tersimpan (pesan asli tidak diubah).`
+      );
+    } catch {
+      setHistoryNotice("Gagal menyimpan balasan. Coba lagi.");
+    } finally {
+      setReplyBusy(false);
     }
   }
 
@@ -1310,6 +1304,57 @@ export function OwnerDashboardPage() {
                                   <p className="whitespace-pre-wrap break-words leading-relaxed">
                                     {w.message}
                                   </p>
+                                  {w.adminReply && (
+                                    <div className="mt-2 rounded-lg border border-[#668561]/25 bg-[#EDF2EA]/60 px-3 py-2 text-[11.5px] text-[#3F593B]">
+                                      <span className="font-semibold">Balasan Anda:</span>{" "}
+                                      <span className="whitespace-pre-wrap break-words">
+                                        {w.adminReply}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {replyingId === w.id ? (
+                                    <div className="mt-2 space-y-2">
+                                      <textarea
+                                        rows={2}
+                                        value={replyText}
+                                        onChange={(e) => setReplyText(e.target.value)}
+                                        placeholder="Tulis balasan (pesan asli tidak akan berubah)..."
+                                        className="w-full resize-none rounded-lg border border-[#2F2A25]/15 bg-white px-3 py-2 text-xs text-[#2F2A25] focus:border-[#668561] focus:outline-none"
+                                      />
+                                      <div className="flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          disabled={replyBusy}
+                                          onClick={() => handleReply(w)}
+                                          className="inline-flex items-center gap-1 rounded-full bg-[#668561] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#53704E] disabled:opacity-50 transition-colors"
+                                        >
+                                          {replyBusy ? "Menyimpan..." : "Kirim Balasan"}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={replyBusy}
+                                          onClick={() => {
+                                            setReplyingId(null);
+                                            setReplyText("");
+                                          }}
+                                          className="rounded-full border border-[#2F2A25]/15 bg-white px-2.5 py-1 text-[11px] font-medium text-[#57514A] hover:text-[#2F2A25] transition-colors"
+                                        >
+                                          Batal
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReplyingId(w.id);
+                                        setReplyText(w.adminReply || "");
+                                      }}
+                                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#53704E] hover:underline"
+                                    >
+                                      {w.adminReply ? "Edit Balasan" : "Balas Pesan"}
+                                    </button>
+                                  )}
                                 </td>
                                 <td className="font-mono-tabular px-4 py-3.5 align-top text-right text-[11px] text-[#6C655D] whitespace-nowrap">
                                   <div>

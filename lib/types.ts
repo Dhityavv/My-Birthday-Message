@@ -8,6 +8,8 @@ export interface BirthdayWish {
   likes: number;
   isPublic: boolean;
   createdAtMs: number;
+  adminReply?: string | null;
+  repliedAtMs?: number | null;
 }
 
 export interface GiftModelMeta {
