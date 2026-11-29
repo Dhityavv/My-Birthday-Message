@@ -316,7 +316,7 @@ export function OwnerDashboardPage() {
 
     try {
       // Permanent deletion requires Firebase admin auth (Google sign-in verified).
-      let activeFirebaseUser = firebaseUser;
+      let activeFirebaseUser: User | null = firebaseUser;
       if (!activeFirebaseUser) {
         try {
           activeFirebaseUser = await signInOwnerWithGoogle();
@@ -376,7 +376,7 @@ export function OwnerDashboardPage() {
     setReplyBusy(true);
     setHistoryNotice(null);
     try {
-      let activeFirebaseUser = firebaseUser;
+      let activeFirebaseUser: User | null = firebaseUser;
       if (!activeFirebaseUser) {
         try {
           activeFirebaseUser = await signInOwnerWithGoogle();
