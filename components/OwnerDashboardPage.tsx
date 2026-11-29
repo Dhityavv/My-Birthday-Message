@@ -391,21 +391,6 @@ export function OwnerDashboardPage() {
         );
         return;
       }
-      let activeFirebaseUser: User | null = firebaseUser;
-      if (!activeFirebaseUser) {
-        try {
-          activeFirebaseUser = await signInOwnerWithGoogle();
-          setFirebaseUser(activeFirebaseUser);
-        } catch {
-          activeFirebaseUser = null;
-        }
-      }
-      if (!activeFirebaseUser) {
-        setHistoryNotice(
-          "Balas pesan membutuhkan login Google pemilik. Izinkan popup, lalu coba lagi."
-        );
-        return;
-      }
       await replyToWish(wish.id, text);
       // Optimistically show reply without touching original message
       setRawWishes((prev) =>
