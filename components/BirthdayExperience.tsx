@@ -54,8 +54,7 @@ export function BirthdayExperience() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"all" | "write">("all");
   const [thankYouWish, setThankYouWish] = useState<BirthdayWish | null>(null);
-  const [selectedGiftWish, setSelectedGiftWish] =
-    useState<BirthdayWish | null>(null);
+  const [selectedGiftId, setSelectedGiftId] = useState<string | null>(null);
 
   // Real-time notifications & narrator trigger
   const [latestIncomingWish, setLatestIncomingWish] =
@@ -125,6 +124,12 @@ export function BirthdayExperience() {
     const set = new Set(hiddenIds);
     return rawWishes.filter((w) => !set.has(w.id));
   }, [rawWishes, hiddenIds]);
+
+  // Always derive the currently inspected gift from live wishes so likes update instantly
+  const selectedGiftWish = useMemo(() => {
+    if (!selectedGiftId) return null;
+    return wishes.find((w) => w.id === selectedGiftId) ?? null;
+  }, [selectedGiftId, wishes]);
 
   // Subscribe to real-time Firestore wishes
   useEffect(() => {
@@ -205,10 +210,15 @@ export function BirthdayExperience() {
 
   const handleMarkLiked = useCallback((id: string) => {
     setLikedIds((prev) => {
+      if (prev.has(id)) return prev;
       const next = new Set(prev);
       next.add(id);
       return next;
     });
+    // Optimistically increment like count immediately in both modal and drawer
+    setRawWishes((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, likes: w.likes + 1 } : w))
+    );
   }, []);
 
   const openDrawer = useCallback((tab: "all" | "write") => {
@@ -218,7 +228,7 @@ export function BirthdayExperience() {
 
   const handleFocusGift = useCallback((wish: BirthdayWish) => {
     sceneRef.current?.focusGift(wish.id);
-    setSelectedGiftWish(wish);
+    setSelectedGiftId(wish.id);
   }, []);
 
   return (
@@ -229,7 +239,7 @@ export function BirthdayExperience() {
         wishes={wishes}
         candlesLit={candlesLit}
         onCandlesChange={handleCandlesChange}
-        onSelectGift={(wish) => setSelectedGiftWish(wish)}
+        onSelectGift={(wish) => setSelectedGiftId(wish.id)}
         onBalloonPop={() => showQuickStatus("Pop! Konfeti pastel berjatuhan.")}
       />
 
@@ -438,7 +448,7 @@ export function BirthdayExperience() {
         wish={selectedGiftWish}
         liked={selectedGiftWish ? likedIds.has(selectedGiftWish.id) : false}
         onMarkLiked={handleMarkLiked}
-        onClose={() => setSelectedGiftWish(null)}
+        onClose={() => setSelectedGiftId(null)}
       />
     </main>
   );

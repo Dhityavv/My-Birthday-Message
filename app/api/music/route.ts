@@ -22,9 +22,14 @@ const ALLOWED_AUDIO_MIMES = new Set([
   "audio/aac",
 ]);
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const config = readMusicConfig();
-  return NextResponse.json(config);
+  return NextResponse.json(config, {
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export async function POST(req: NextRequest) {

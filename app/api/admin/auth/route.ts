@@ -7,24 +7,32 @@ import {
   verifyOwnerPin,
 } from "@/lib/server-admin";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   const mode = getPinMode();
   const authenticated = verifyAdminSessionToken(
     req.headers.get("authorization")
   );
-  return NextResponse.json({
-    mode,
-    authenticated,
-  });
+  return NextResponse.json(
+    { mode, authenticated },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(req: NextRequest) {
+  let body: { action?: string; pin?: string };
   try {
-    const body = (await req.json()) as {
-      action?: string;
-      pin?: string;
-    };
+    body = (await req.json()) as { action?: string; pin?: string };
+  } catch {
+    return NextResponse.json(
+      { error: "Format permintaan tidak valid." },
+      { status: 400 }
+    );
+  }
 
+  try {
     const action = body.action === "setup" ? "setup" : "login";
     const pin = typeof body.pin === "string" ? body.pin : "";
 
@@ -64,10 +72,11 @@ export async function POST(req: NextRequest) {
       token,
       mode: getPinMode(),
     });
-  } catch {
+  } catch (err) {
+    console.error("Admin auth error:", err);
     return NextResponse.json(
-      { error: "Permintaan tidak valid." },
-      { status: 400 }
+      { error: "Terjadi gangguan pada server saat memproses PIN. Coba lagi ya." },
+      { status: 500 }
     );
   }
 }

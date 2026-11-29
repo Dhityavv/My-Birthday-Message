@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "node:fs";
-import path from "node:path";
-import { resolveUploadedAudioPath } from "@/lib/server-admin";
+import { readUploadedAudioBuffer } from "@/lib/server-admin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".mp3": "audio/mpeg",
@@ -15,23 +16,22 @@ export async function GET(
   context: { params: Promise<{ filename: string }> }
 ) {
   const { filename } = await context.params;
-  const resolved = resolveUploadedAudioPath(filename);
-  if (!resolved) {
+  const audio = readUploadedAudioBuffer(filename);
+  if (!audio) {
     return NextResponse.json(
       { error: "File audio tidak ditemukan." },
       { status: 404 }
     );
   }
 
-  const ext = path.extname(resolved).toLowerCase();
-  const contentType = MIME_BY_EXT[ext] || "audio/mpeg";
-  const fileBuf = fs.readFileSync(resolved);
+  const contentType = MIME_BY_EXT[audio.ext] || "audio/mpeg";
+  const bodyBytes = new Uint8Array(audio.buffer);
 
-  return new NextResponse(fileBuf, {
+  return new NextResponse(bodyBytes, {
     status: 200,
     headers: {
       "Content-Type": contentType,
-      "Content-Length": String(fileBuf.length),
+      "Content-Length": String(audio.buffer.length),
       "Cache-Control": "public, max-age=3600",
       "Accept-Ranges": "bytes",
     },

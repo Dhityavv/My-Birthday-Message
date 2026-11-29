@@ -6,8 +6,14 @@ import {
   verifyAdminSessionToken,
 } from "@/lib/server-admin";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  return NextResponse.json({ ids: readHiddenWishIds() });
+  return NextResponse.json(
+    { ids: readHiddenWishIds() },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(req: NextRequest) {

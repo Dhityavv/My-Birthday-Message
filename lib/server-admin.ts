@@ -1,23 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { MusicConfig } from "./types";
-
-const DATA_ROOT = path.resolve(process.cwd(), "data");
-const PIN_FILE = path.join(DATA_ROOT, "admin-pin.json");
-const MUSIC_DIR = path.join(DATA_ROOT, "music");
-const MUSIC_CONFIG_FILE = path.join(DATA_ROOT, "music-config.json");
-const HIDDEN_WISHES_FILE = path.join(DATA_ROOT, "hidden-wishes.json");
-
-// Ephemeral in-memory signing secret (never hardcoded or exposed)
-const globalForSecret = globalThis as unknown as {
-  __dhityaSessionSecret?: Buffer;
-};
-if (!globalForSecret.__dhityaSessionSecret) {
-  globalForSecret.__dhityaSessionSecret = crypto.randomBytes(32);
-}
-const SESSION_SECRET = globalForSecret.__dhityaSessionSecret;
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
 interface StoredPinRecord {
   saltHex: string;
@@ -25,13 +10,119 @@ interface StoredPinRecord {
   createdAt: string;
 }
 
-function ensureDataDirs(): void {
-  if (!fs.existsSync(DATA_ROOT)) {
-    fs.mkdirSync(DATA_ROOT, { recursive: true });
+interface MemoryStore {
+  dataRoot?: string | null;
+  sessionSecret?: Buffer;
+  pinRecord?: StoredPinRecord | null;
+  musicConfig?: MusicConfig | null;
+  hiddenWishIds?: string[];
+  uploadedAudio?: Map<string, Buffer>;
+}
+
+const globalStore = globalThis as unknown as {
+  __dhityaAdminStore?: MemoryStore;
+};
+
+function getMemStore(): MemoryStore {
+  if (!globalStore.__dhityaAdminStore) {
+    globalStore.__dhityaAdminStore = {
+      uploadedAudio: new Map<string, Buffer>(),
+    };
   }
-  if (!fs.existsSync(MUSIC_DIR)) {
-    fs.mkdirSync(MUSIC_DIR, { recursive: true });
+  return globalStore.__dhityaAdminStore;
+}
+
+const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+
+/**
+ * Resolves a guaranteed-writable directory for server-side persistence.
+ * Tries `<cwd>/data` first, and gracefully falls back to `os.tmpdir()/dhitya-chapter18-data`
+ * when running in read-only production containers (e.g. Cloud Run standalone).
+ */
+function resolveWritableDataRoot(): string | null {
+  const mem = getMemStore();
+  if (mem.dataRoot !== undefined) {
+    return mem.dataRoot;
   }
+
+  const candidates = [
+    path.resolve(process.cwd(), "data"),
+    path.join(os.tmpdir(), "dhitya-chapter18-data"),
+  ];
+
+  for (const dir of candidates) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.mkdirSync(path.join(dir, "music"), { recursive: true });
+      const probe = path.join(
+        dir,
+        `.probe_${process.pid}_${crypto.randomBytes(4).toString("hex")}`
+      );
+      fs.writeFileSync(probe, "ok", { mode: 0o600 });
+      fs.unlinkSync(probe);
+      mem.dataRoot = dir;
+      return dir;
+    } catch {
+      // Try next writable candidate
+    }
+  }
+
+  mem.dataRoot = null;
+  return null;
+}
+
+function getDataPaths() {
+  const root = resolveWritableDataRoot();
+  if (!root) return null;
+  return {
+    root,
+    pinFile: path.join(root, "admin-pin.json"),
+    secretFile: path.join(root, ".session-secret"),
+    musicDir: path.join(root, "music"),
+    musicConfigFile: path.join(root, "music-config.json"),
+    hiddenWishesFile: path.join(root, "hidden-wishes.json"),
+  };
+}
+
+function getSessionSecret(): Buffer {
+  const mem = getMemStore();
+  if (mem.sessionSecret) return mem.sessionSecret;
+
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      if (fs.existsSync(paths.secretFile)) {
+        const hex = fs.readFileSync(paths.secretFile, "utf8").trim();
+        if (/^[a-f0-9]{64}$/i.test(hex)) {
+          mem.sessionSecret = Buffer.from(hex, "hex");
+          return mem.sessionSecret;
+        }
+      }
+      const fresh = crypto.randomBytes(32);
+      try {
+        fs.writeFileSync(paths.secretFile, fresh.toString("hex"), {
+          mode: 0o600,
+          flag: "wx",
+        });
+        mem.sessionSecret = fresh;
+        return fresh;
+      } catch {
+        // Another worker created it concurrently — read theirs
+        if (fs.existsSync(paths.secretFile)) {
+          const hex = fs.readFileSync(paths.secretFile, "utf8").trim();
+          if (/^[a-f0-9]{64}$/i.test(hex)) {
+            mem.sessionSecret = Buffer.from(hex, "hex");
+            return mem.sessionSecret;
+          }
+        }
+      }
+    } catch {
+      // Fall back to in-memory ephemeral secret
+    }
+  }
+
+  mem.sessionSecret = crypto.randomBytes(32);
+  return mem.sessionSecret;
 }
 
 function hashPin(pin: string, saltHex: string): string {
@@ -45,15 +136,28 @@ function safeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export function getPinMode(): "env" | "claimed" | "needs_setup" {
-  const envPin = process.env.DASHBOARD_PIN?.trim();
-  if (envPin && envPin.length >= 4) {
-    return "env";
+function readStoredPinRecord(): StoredPinRecord | null {
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      if (fs.existsSync(paths.pinFile)) {
+        const raw = fs.readFileSync(paths.pinFile, "utf8");
+        const parsed = JSON.parse(raw) as StoredPinRecord;
+        if (parsed.saltHex && parsed.hashHex) {
+          getMemStore().pinRecord = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // Fall back to memory copy if present
+    }
   }
-  if (fs.existsSync(PIN_FILE)) {
-    return "claimed";
-  }
-  return "needs_setup";
+  return getMemStore().pinRecord ?? null;
+}
+
+export function getPinMode(): "claimed" | "needs_setup" {
+  const existing = readStoredPinRecord();
+  return existing ? "claimed" : "needs_setup";
 }
 
 export function claimInitialPin(pin: string): { ok: boolean; error?: string } {
@@ -63,11 +167,12 @@ export function claimInitialPin(pin: string): { ok: boolean; error?: string } {
       error: "PIN pemilik sudah terkunci dan tidak dapat dibuat ulang.",
     };
   }
+
   const clean = pin.trim();
   if (clean.length < 4 || clean.length > 16) {
     return { ok: false, error: "PIN harus terdiri dari 4 hingga 16 karakter." };
   }
-  ensureDataDirs();
+
   const saltHex = crypto.randomBytes(16).toString("hex");
   const hashHex = hashPin(clean, saltHex);
   const record: StoredPinRecord = {
@@ -75,38 +180,53 @@ export function claimInitialPin(pin: string): { ok: boolean; error?: string } {
     hashHex,
     createdAt: new Date().toISOString(),
   };
-  try {
-    // Atomic exclusive create (wx) prevents any race or overwrite
-    fs.writeFileSync(PIN_FILE, JSON.stringify(record, null, 2), {
-      mode: 0o600,
-      flag: "wx",
-    });
-    return { ok: true };
-  } catch {
+
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      // Atomic exclusive create (wx) prevents any race or overwrite
+      fs.writeFileSync(paths.pinFile, JSON.stringify(record, null, 2), {
+        mode: 0o600,
+        flag: "wx",
+      });
+      getMemStore().pinRecord = record;
+      return { ok: true };
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      if (code === "EEXIST") {
+        return {
+          ok: false,
+          error: "PIN pemilik sudah diatur sebelumnya dan terkunci permanen.",
+        };
+      }
+      // If disk write unexpectedly failed, persist in memory store so login works
+    }
+  }
+
+  const mem = getMemStore();
+  if (mem.pinRecord) {
     return {
       ok: false,
       error: "PIN pemilik sudah diatur sebelumnya dan terkunci permanen.",
     };
   }
+  mem.pinRecord = record;
+  return { ok: true };
 }
 
 export function verifyOwnerPin(pin: string): boolean {
   const clean = pin.trim();
   if (!clean) return false;
 
-  const envPin = process.env.DASHBOARD_PIN?.trim();
-  if (envPin && envPin.length >= 4) {
-    return safeEqual(clean, envPin);
-  }
-
-  if (!fs.existsSync(PIN_FILE)) {
+  const parsed = readStoredPinRecord();
+  if (!parsed || !parsed.saltHex || !parsed.hashHex) {
     return false;
   }
 
   try {
-    const raw = fs.readFileSync(PIN_FILE, "utf8");
-    const parsed = JSON.parse(raw) as StoredPinRecord;
-    if (!parsed.saltHex || !parsed.hashHex) return false;
     const candidate = hashPin(clean, parsed.saltHex);
     return safeEqual(candidate, parsed.hashHex);
   } catch {
@@ -115,6 +235,7 @@ export function verifyOwnerPin(pin: string): boolean {
 }
 
 export function issueAdminSessionToken(): string {
+  const secret = getSessionSecret();
   const payload = JSON.stringify({
     role: "owner",
     exp: Date.now() + SESSION_TTL_MS,
@@ -122,7 +243,7 @@ export function issueAdminSessionToken(): string {
   });
   const payloadB64 = Buffer.from(payload, "utf8").toString("base64url");
   const sig = crypto
-    .createHmac("sha256", SESSION_SECRET)
+    .createHmac("sha256", secret)
     .update(payloadB64)
     .digest("base64url");
   return `${payloadB64}.${sig}`;
@@ -134,8 +255,9 @@ export function verifyAdminSessionToken(authHeader: string | null): boolean {
   const parts = token.split(".");
   if (parts.length !== 2) return false;
   const [payloadB64, sig] = parts;
+  const secret = getSessionSecret();
   const expectedSig = crypto
-    .createHmac("sha256", SESSION_SECRET)
+    .createHmac("sha256", secret)
     .update(payloadB64)
     .digest("base64url");
   if (!safeEqual(sig, expectedSig)) return false;
@@ -162,22 +284,34 @@ export const DEFAULT_MUSIC_CONFIG: MusicConfig = {
 };
 
 export function readMusicConfig(): MusicConfig {
-  try {
-    if (!fs.existsSync(MUSIC_CONFIG_FILE)) {
-      return DEFAULT_MUSIC_CONFIG;
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      if (fs.existsSync(paths.musicConfigFile)) {
+        const raw = fs.readFileSync(paths.musicConfigFile, "utf8");
+        const parsed = JSON.parse(raw) as MusicConfig;
+        if (parsed.sourceType && parsed.title) {
+          getMemStore().musicConfig = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // fall through
     }
-    const raw = fs.readFileSync(MUSIC_CONFIG_FILE, "utf8");
-    const parsed = JSON.parse(raw) as MusicConfig;
-    if (!parsed.sourceType || !parsed.title) return DEFAULT_MUSIC_CONFIG;
-    return parsed;
-  } catch {
-    return DEFAULT_MUSIC_CONFIG;
   }
+  return getMemStore().musicConfig ?? DEFAULT_MUSIC_CONFIG;
 }
 
 export function writeMusicConfig(config: MusicConfig): void {
-  ensureDataDirs();
-  fs.writeFileSync(MUSIC_CONFIG_FILE, JSON.stringify(config, null, 2));
+  getMemStore().musicConfig = config;
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      fs.writeFileSync(paths.musicConfigFile, JSON.stringify(config, null, 2));
+    } catch {
+      // memory store already updated
+    }
+  }
 }
 
 export function validateExternalAudioUrl(rawUrl: string): {
@@ -221,63 +355,108 @@ export function saveUploadedAudioFile(
   buffer: Buffer,
   originalName: string
 ): string {
-  ensureDataDirs();
   const ext = path.extname(originalName).toLowerCase();
   const safeExt = ALLOWED_AUDIO_EXTS.has(ext) ? ext : ".mp3";
   const fileName = `track_${Date.now()}_${crypto
     .randomBytes(4)
     .toString("hex")}${safeExt}`;
-  const target = path.resolve(MUSIC_DIR, fileName);
 
-  if (!target.startsWith(MUSIC_DIR + path.sep)) {
-    throw new Error("Invalid file destination");
-  }
+  const mem = getMemStore();
+  mem.uploadedAudio?.clear();
+  mem.uploadedAudio?.set(fileName, buffer);
 
-  try {
-    const existingFiles = fs.readdirSync(MUSIC_DIR);
-    for (const f of existingFiles) {
-      const fPath = path.resolve(MUSIC_DIR, f);
-      if (fPath.startsWith(MUSIC_DIR + path.sep)) {
-        fs.unlinkSync(fPath);
-      }
+  const paths = getDataPaths();
+  if (paths) {
+    const target = path.resolve(paths.musicDir, fileName);
+    if (!target.startsWith(paths.musicDir + path.sep)) {
+      throw new Error("Invalid file destination");
     }
-  } catch {
-    // ignore cleanup failure
+
+    try {
+      const existingFiles = fs.readdirSync(paths.musicDir);
+      for (const f of existingFiles) {
+        const fPath = path.resolve(paths.musicDir, f);
+        if (fPath.startsWith(paths.musicDir + path.sep)) {
+          fs.unlinkSync(fPath);
+        }
+      }
+    } catch {
+      // ignore cleanup failure
+    }
+
+    try {
+      fs.writeFileSync(target, buffer);
+    } catch {
+      // memory store holds buffer as fallback
+    }
   }
 
-  fs.writeFileSync(target, buffer);
   return fileName;
 }
 
-export function resolveUploadedAudioPath(fileName: string): string | null {
+export function readUploadedAudioBuffer(fileName: string): {
+  buffer: Buffer;
+  ext: string;
+} | null {
   if (!/^[a-zA-Z0-9_\-]+\.(mp3|wav|ogg|m4a)$/.test(fileName)) {
     return null;
   }
-  const resolved = path.resolve(MUSIC_DIR, fileName);
-  if (!resolved.startsWith(MUSIC_DIR + path.sep)) {
-    return null;
+  const ext = path.extname(fileName).toLowerCase();
+  const paths = getDataPaths();
+  if (paths) {
+    const resolved = path.resolve(paths.musicDir, fileName);
+    if (
+      resolved.startsWith(paths.musicDir + path.sep) &&
+      fs.existsSync(resolved)
+    ) {
+      try {
+        return { buffer: fs.readFileSync(resolved), ext };
+      } catch {
+        // fall back to memory
+      }
+    }
   }
-  if (!fs.existsSync(resolved)) {
-    return null;
+  const memBuf = getMemStore().uploadedAudio?.get(fileName);
+  if (memBuf) {
+    return { buffer: memBuf, ext };
   }
-  return resolved;
+  return null;
 }
 
 const SAFE_WISH_ID_RE = /^[a-zA-Z0-9_\-]{1,128}$/;
 
 export function readHiddenWishIds(): string[] {
-  try {
-    if (!fs.existsSync(HIDDEN_WISHES_FILE)) {
-      return [];
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      if (fs.existsSync(paths.hiddenWishesFile)) {
+        const raw = fs.readFileSync(paths.hiddenWishesFile, "utf8");
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(
+            (id): id is string =>
+              typeof id === "string" && SAFE_WISH_ID_RE.test(id)
+          );
+          getMemStore().hiddenWishIds = valid;
+          return valid;
+        }
+      }
+    } catch {
+      // fall back to memory
     }
-    const raw = fs.readFileSync(HIDDEN_WISHES_FILE, "utf8");
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (id): id is string => typeof id === "string" && SAFE_WISH_ID_RE.test(id)
-    );
-  } catch {
-    return [];
+  }
+  return getMemStore().hiddenWishIds ?? [];
+}
+
+function writeHiddenWishIds(ids: string[]): void {
+  getMemStore().hiddenWishIds = ids;
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      fs.writeFileSync(paths.hiddenWishesFile, JSON.stringify(ids, null, 2));
+    } catch {
+      // memory store already updated
+    }
   }
 }
 
@@ -285,11 +464,10 @@ export function hideWishId(wishId: string): { ok: boolean; ids: string[] } {
   if (!SAFE_WISH_ID_RE.test(wishId)) {
     return { ok: false, ids: readHiddenWishIds() };
   }
-  ensureDataDirs();
   const current = new Set(readHiddenWishIds());
   current.add(wishId);
   const next = Array.from(current);
-  fs.writeFileSync(HIDDEN_WISHES_FILE, JSON.stringify(next, null, 2));
+  writeHiddenWishIds(next);
   return { ok: true, ids: next };
 }
 
@@ -297,8 +475,7 @@ export function restoreWishId(wishId: string): { ok: boolean; ids: string[] } {
   if (!SAFE_WISH_ID_RE.test(wishId)) {
     return { ok: false, ids: readHiddenWishIds() };
   }
-  ensureDataDirs();
   const next = readHiddenWishIds().filter((id) => id !== wishId);
-  fs.writeFileSync(HIDDEN_WISHES_FILE, JSON.stringify(next, null, 2));
+  writeHiddenWishIds(next);
   return { ok: true, ids: next };
 }

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "motion/react";
 import {
   ArrowLeft,
@@ -15,9 +16,11 @@ import {
   Link as LinkIcon,
   Lock,
   LogOut,
+  MessageCircle,
   Music,
   RotateCcw,
   Search,
+  Share2,
   ShieldCheck,
   Trash2,
   Upload,
@@ -42,6 +45,7 @@ import {
 import { birthdayAudio } from "@/lib/audio";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { MAX_STAGE_GIFTS } from "./three/giftModels";
+import { ShareInviteModal } from "./ShareInviteModal";
 
 const DEFAULT_MUSIC: MusicConfig = {
   title: "Piano Hangat Chapter 18",
@@ -63,8 +67,9 @@ export function OwnerDashboardPage() {
   const [pinError, setPinError] = useState("");
   const [pinBusy, setPinBusy] = useState(false);
 
-  // Dashboard navigation
+  // Dashboard navigation & modals
   const [activeTab, setActiveTab] = useState<DashboardTab>("stats");
+  const [shareModalOpen, setShareModalOpen] = useState(false);
 
   // Real-time wishes & server moderation hidden IDs
   const [rawWishes, setRawWishes] = useState<BirthdayWish[]>([]);
@@ -653,18 +658,29 @@ export function OwnerDashboardPage() {
             </Link>
 
             {isUnlocked && (
-              <button
-                type="button"
-                onClick={() => {
-                  birthdayAudio.stop();
-                  setMusicPlaying(false);
-                  setSessionToken(null);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#2F2A25]/12 bg-white px-3.5 py-2 text-xs font-medium text-[#6C655D] hover:text-[#2F2A25] transition-colors whitespace-nowrap"
-              >
-                <Lock className="h-3.5 w-3.5" />
-                <span>Kunci</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShareModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#668561] px-3.5 py-2 text-xs font-semibold text-[#FCF9F2] hover:bg-[#53704E] transition-colors whitespace-nowrap"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Bagikan ke WA</span>
+                  <span className="sm:hidden">Bagikan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    birthdayAudio.stop();
+                    setMusicPlaying(false);
+                    setSessionToken(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2F2A25]/12 bg-white px-3.5 py-2 text-xs font-medium text-[#6C655D] hover:text-[#2F2A25] transition-colors whitespace-nowrap"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Kunci</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -966,6 +982,37 @@ export function OwnerDashboardPage() {
                       <p className="mt-1 text-[11px] text-[#8A8279]">
                         Dari 10 desain kado 3D
                       </p>
+                    </div>
+                  </div>
+
+                  {/* Quick WhatsApp Share Invite Card */}
+                  <div className="flex flex-col gap-4 rounded-2xl border border-[#668561]/25 bg-[#EDF2EA]/65 p-4 sm:flex-row sm:items-center">
+                    <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl border border-[#2F2A25]/10 bg-[#FAF7F0] sm:w-44">
+                      <Image
+                        src="/og-share-card.jpg"
+                        alt="Kartu undangan chibi untuk WhatsApp"
+                        fill
+                        sizes="180px"
+                        referrerPolicy="no-referrer"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#2F2A25]">
+                        Bagikan Undangan Ucapan ke WhatsApp
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#57514A]">
+                        Kartu sampul chibi lucu sudah terpasang otomatis. Kirim
+                        pesan ajakan + link sekali klik ke grup atau temanmu!
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShareModalOpen(true)}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#668561] px-4 py-2 text-xs font-semibold text-[#FCF9F2] hover:bg-[#53704E] transition-colors"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Buka Kartu &amp; Bagikan ke WA</span>
+                      </button>
                     </div>
                   </div>
 
@@ -1545,6 +1592,13 @@ export function OwnerDashboardPage() {
           </div>
         </main>
       )}
+
+      {/* Owner Share Modal (Always shares root "/" URL, never /dashboard) */}
+      <ShareInviteModal
+        open={shareModalOpen}
+        variant="owner"
+        onClose={() => setShareModalOpen(false)}
+      />
     </div>
   );
 }

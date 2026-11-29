@@ -101,10 +101,13 @@ export function GiftDetailModal({
             </div>
 
             <div className="mt-5 flex items-center justify-between gap-3">
-              <button
+              <motion.button
                 type="button"
                 onClick={handleLike}
                 disabled={liked}
+                whileTap={!liked ? { scale: 0.94 } : undefined}
+                animate={liked ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                transition={{ duration: 0.25 }}
                 className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
                   liked
                     ? "border-[#C48B59]/45 bg-[#F7EBE0] text-[#9A5B2C]"
@@ -119,7 +122,7 @@ export function GiftDetailModal({
                 <span className="font-mono-tabular">
                   {liked ? "Disukai" : "Sukai Ucapan"} ({wish.likes})
                 </span>
-              </button>
+              </motion.button>
 
               <button
                 type="button"
