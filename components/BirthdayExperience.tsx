@@ -41,6 +41,7 @@ export function BirthdayExperience() {
 
   // Real-time wishes from Firestore (always starts at 0, zero fictitious entries)
   const [rawWishes, setRawWishes] = useState<BirthdayWish[]>([]);
+  const [repliesMap, setRepliesMap] = useState<Record<string, string>>({});
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
 
   // Scene & audio UI states
@@ -83,6 +84,13 @@ export function BirthdayExperience() {
         }
       })
       .catch(() => {});
+
+    fetch("/api/wishes/reply")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { replies?: Record<string, string> } | null) => {
+        if (data?.replies) setRepliesMap(data.replies);
+      })
+      .catch(() => {});
   }, []);
 
   // Load persisted music config & moderation list on mount and when tab regains focus
@@ -108,8 +116,15 @@ export function BirthdayExperience() {
     };
   }, [syncServerMetadata]);
 
-  // Visible active wishes (hidden ones already excluded by isPublic filter server-side)
-  const wishes = useMemo(() => rawWishes, [rawWishes]);
+  // Visible active wishes, with admin replies merged in
+  const wishes = useMemo(
+    () =>
+      rawWishes.map((w) => ({
+        ...w,
+        adminReply: repliesMap[w.id] ?? w.adminReply ?? null,
+      })),
+    [rawWishes, repliesMap]
+  );
 
   // Always derive the currently inspected gift from live wishes so likes update instantly
   const selectedGiftWish = useMemo(() => {

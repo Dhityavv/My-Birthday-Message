@@ -18,6 +18,7 @@ interface MemoryStore {
   musicConfig?: MusicConfig | null;
   hiddenWishIds?: string[];
   uploadedAudio?: Map<string, Buffer>;
+  replies?: Record<string, string>;
 }
 
 const globalStore = globalThis as unknown as {
@@ -478,6 +479,47 @@ export function hideWishId(wishId: string): { ok: boolean; ids: string[] } {
   const next = Array.from(current);
   writeHiddenWishIds(next);
   return { ok: true, ids: next };
+}
+
+export function readReplies(): Record<string, string> {
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      const file = path.join(paths.root, "replies.json");
+      if (fs.existsSync(file)) {
+        const raw = fs.readFileSync(file, "utf8");
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const out: Record<string, string> = {};
+          for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+            if (typeof v === "string") out[k] = v;
+          }
+          getMemStore().replies = out;
+          return out;
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+  return getMemStore().replies ?? {};
+}
+
+export function writeReply(wishId: string, text: string): void {
+  const current = readReplies();
+  current[wishId] = text.trim().slice(0, 500);
+  getMemStore().replies = current;
+  const paths = getDataPaths();
+  if (paths) {
+    try {
+      fs.writeFileSync(
+        path.join(paths.root, "replies.json"),
+        JSON.stringify(current, null, 2)
+      );
+    } catch {
+      // memory store already updated
+    }
+  }
 }
 
 export function restoreWishId(wishId: string): { ok: boolean; ids: string[] } {

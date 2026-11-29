@@ -37,7 +37,6 @@ import {
 import {
   auth,
   deleteWishAsAdmin,
-  replyToWish,
   setWishVisibility,
   signInOwnerWithGoogle,
   signOutOwner,
@@ -391,7 +390,24 @@ export function OwnerDashboardPage() {
         );
         return;
       }
-      await replyToWish(wish.id, text);
+      const token = await firebaseUser?.getIdToken();
+      const res = await fetch("/api/wishes/reply", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ wishId: wish.id, reply: text }),
+      });
+      if (!res.ok) {
+        throw new Error("failed");
+      }
+      // Optimistically show reply without touching original message
+      setRawWishes((prev) =>
+        prev.map((w) =>
+          w.id === wish.id ? { ...w, adminReply: text.trim().slice(0, 500) } : w
+        )
+      );
       setReplyText("");
       setReplyingId(null);
       setHistoryNotice(
